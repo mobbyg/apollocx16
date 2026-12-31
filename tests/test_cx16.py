@@ -20,7 +20,7 @@ class CX16MemoryContractTests(unittest.TestCase):
     def test_x16_basic_start_is_not_relocated(self):
         self.assertRegex(self.memory, r"APOLLO_BASIC_START\s*=\s*\$0801")
         self.assertNotRegex(self.memory, r"APOLLO_BASIC_START\s*=\s*\$0F01")
-        self.assertIn('BLOAD "CX16-GATEWAY.BIN",8,0,$0400', self.installer)
+        self.assertIn('BLOAD "CX16-GATEWAY.BIN",8,1,$0400', self.installer)
 
     def test_fixed_ram_regions_do_not_overlap(self):
         expected = {
