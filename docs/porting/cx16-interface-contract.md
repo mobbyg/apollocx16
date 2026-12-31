@@ -137,7 +137,7 @@ The CX16 serial backend should use the actual serial device/API selected for the
 
 ## Known unresolved call sites
 
-- BASIC calls `SYS61310` in several file-transfer paths. This address is outside the recovered interface jump table and must be identified from the runtime-loaded code or original disk image before translating those calls.
+- BASIC calls `SYS61310` in file-transfer paths. The Punter source defines `rs232_setup = $EF7E` (decimal 61310), and its `init_serial` routine calls that same KERNAL entry. This is the C64 KERNAL RS-232 setup routine, not an Apollo jump-table entry. Replace it with the CX16 serial-device initialization service.
 - The `@J` command invokes arbitrary numeric machine-code addresses; each call site must be classified. Do not implement a generic arbitrary-address jump on CX16 as a substitute for understanding the target routine.
 - The exact argument/return contracts for `@M`, `@I`, `@K`, `@G`, `@D`, `@F` and `@L` need a call-site-by-call-site pass before the compatibility implementation is frozen.
 - The source comments identify `src/interface.asm` as a disassembly with reconstructed labels/comments. Confirm behavior against the assembled C64 image and existing VICE regression suite whenever interpretation is uncertain.
@@ -185,7 +185,7 @@ The scan found 68 distinct literal addresses. Any computed PEEK/POKE (for exampl
 
 ## SYS and command token inventory
 
-The BASIC source contains calls to the interface jump-table targets listed above, plus `SYS61310`. The values 0–9 that appear in the sysop source are DATA strings labelled SYS0–SYS9, not SYS machine-code calls.
+The BASIC source contains calls to the interface jump-table targets listed above, plus `SYS61310` for the C64 KERNAL RS-232 setup routine (`$EF7E`). The values 0–9 that appear in the sysop source are DATA strings labelled SYS0–SYS9, not SYS machine-code calls.
 
 Observed custom command spellings include:
 
