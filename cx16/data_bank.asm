@@ -1,4 +1,6 @@
 ; ApolloCX16 bank 3 data service.
+; Bank 3 layout: message index $A100-$A4FF, receive $A500-$A5FF,
+; base buffer $A600-$A7D7, transmit $A800-$A8FF, utility $A900-$A9FF.
 ; Invoke through apollo_bank_call with A=APOLLO_DATA_BANK.
 ; STATE_DATA_COMMAND: 1=read byte, 2=write byte.
 ; STATE_DATA_POINTER: absolute address in $A100-$A7FF.
@@ -89,7 +91,7 @@ apollo_data_prepare:
         lda STATE_DATA_POINTER+1
         cmp #$A1
         bcc apollo_data_pointer_bad
-        cmp #$A8
+        cmp #$AA
         bcs apollo_data_pointer_bad
         lda APOLLO_ZP_PTR
         sta STATE_DATA_ZP_SAVE
@@ -114,10 +116,8 @@ apollo_data_prepare_page:
         lda STATE_DATA_POINTER
         bne apollo_data_pointer_bad
         lda STATE_DATA_POINTER+1
-        cmp #$A7
-        bne apollo_data_prepare
-        lda STATE_DATA_LENGTH
-        beq apollo_data_pointer_bad
+        cmp #$AA
+        bcs apollo_data_pointer_bad
         jmp apollo_data_prepare
 
 apollo_data_restore_zp:
