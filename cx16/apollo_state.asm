@@ -2,7 +2,7 @@
 ; All state previously scattered through C64 KERNAL/BASIC workspace is
 ; consolidated here. This block is initialized to zero when loaded.
 
-.include "cx16/memory.inc"
+.include "memory.inc"
 
 * = APOLLO_STATE
 
