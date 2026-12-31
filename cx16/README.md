@@ -29,7 +29,7 @@ The message-base path loads the original `+MESSAGE BASE` image into bank 3 and r
 
 Account records remain the original 18-field, CR-delimited `+USERLOG` records. Account updates use a sequential rewrite to `+USERLOG.NEW` with backup/rename rollback. Caller history and the four-field `+HOLD` record are updated on logoff. Configured device and partition values are used for the message base, system files, and file areas.
 
-The SysOp menu includes the original user-record editor, user zap, feedback and system-log review/clear, file creation/read, DOS commands, and system-disk Punter upload/download. Some original commands are still not ported: RTC/date and time handling, public-message autoreply, credit accounting, the complete baud-rate workflow, overlays, and remaining menu commands.
+The SysOp menu includes the original user-record editor, user zap, feedback and system-log review/clear, file creation/read, DOS commands, and system-disk Punter upload/download. Some original commands are still not ported: RTC/date and time handling, credit accounting, the complete baud-rate workflow, overlays, and remaining menu commands.
 
 CI assembles the CX16 modules and checks source contracts. The Punter paths, disk-format writes, terminal behavior, and full BBS session still require runtime testing in the Commander X16 emulator with the prepared Apollo data set.
 ## SysOp configuration port
