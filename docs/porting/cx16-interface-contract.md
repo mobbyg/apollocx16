@@ -125,6 +125,13 @@ The current interface assembly depends on all of the following C64-specific faci
 The X16 has a different memory map, VERA display hardware, different KERNAL APIs and banked RAM/ROM windows. In particular, the C64 image at `$B000` lies in the X16 banked RAM window, while the C64 code assumes it can bank BASIC out through the 6510 processor port. This is a fundamental incompatibility, not a simple address adjustment.
 
 
+
+## Implemented CX16 message-file reader
+
+The existing `cx16/INSTALL.BASL` now contains the Apollo message-file reader at lines 63200-63380. It opens the original `+MSG<number>` sequential file on the configured message-storage device/partition, reads Apollo's seven CR-delimited header fields, and streams the remaining body through the CX16 terminal output service. It uses the caller's stored lines-per-page setting and allows the reader to be stopped at a page prompt.
+
+This is the CX16 replacement for the file/header/body portion of the original `src/apollo.bas` routine at 20500-20630 and the interface `dump` call. It is a callable subroutine, but the BBS message menu has not yet been wired to it. It has source-contract coverage only; message rendering and paging still require emulator verification against the supplied Apollo disk data.
+
 ## Implemented CX16 message-index read API
 
 The CX16 branch of `src/interface.asm` now provides the first read-only part of Apollo's original message-index interface through the existing fixed call gateway at `SYS 1184`. Set `STATE_INTERFACE_COMMAND` and call the gateway:
