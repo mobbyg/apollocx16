@@ -25,7 +25,7 @@ This is the first executable memory-management foundation. It does not yet mean 
 
 The original `src/sysop.bas` configuration workflow is incorporated into the existing `INSTALL.BASL`; no additional BASIC source file is required. The CX16 editor retains the original message-base, catalog, file-area, command/access and miscellaneous settings, and reads/writes the original `+MESSAGE BASE`, `+HOLD`, `+CATALOGS`, `+CATALOGn` and `+CONFIG` formats.
 
-The editor uses the CX16 UART terminal input/output routines and CMDR-DOS file operations. Legacy C64 drive numbers and DOS initialization commands are not sent to the X16. The save path stages `+A64.NEW`, renames the previous file to `+A64.OLD`, installs the staged file, and restores the previous file if replacement fails. User-record positioning is sequential rather than using the C64 drive's relative-record `P` command.
+The editor uses the CX16 UART terminal input/output routines and CMDR-DOS file operations. The legacy drive selector is mapped to CMDR-DOS partition 0 or 1; C64 DOS initialization commands are discarded. File and backup operations use CMDR-DOS partition-qualified paths. The save path stages `+A64.NEW`, renames the previous file to `+A64.OLD`, installs the staged file, and restores the previous file if replacement fails. User-record positioning is sequential rather than using the C64 drive's relative-record `P` command.
 
 The editor is exposed from the authenticated menu only to account ID 1. Static CI verifies the source contracts; interactive configuration and disk-write behavior still require emulator testing against a prepared Apollo data set.
 
