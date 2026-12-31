@@ -374,11 +374,15 @@ apollo_msg_found:
 ; contains the exact byte length of the original +MESSAGE BASE file.
 apollo_message_post:
         jsr apollo_message_select
-        bcs apollo_msg_post_error
+        bcc apollo_msg_post_select_ok
+        jmp apollo_msg_post_error
+apollo_msg_post_select_ok:
         stz STATE_MSG_TEMP
 apollo_msg_post_find_end:
         jsr apollo_msg_read_byte
-        bcs apollo_msg_post_error
+        bcc apollo_msg_post_read_ok
+        jmp apollo_msg_post_error
+apollo_msg_post_read_ok:
         cmp #$ff
         bne apollo_msg_post_reset_count
         inc STATE_MSG_TEMP
@@ -407,7 +411,9 @@ apollo_msg_post_marker_found:
         bne apollo_msg_post_error
         lda STATE_MSG_INDEX_LENGTH
         cmp #$fd
-        bcs apollo_msg_post_error
+        bcc apollo_msg_post_length_ok
+apollo_msg_post_length_error:
+        jmp apollo_msg_post_error
 apollo_msg_post_length_ok:
         ; Start at the last occupied byte and shift the tail four bytes up.
         sec
@@ -430,7 +436,9 @@ apollo_msg_post_shift_loop:
         bcc apollo_msg_post_write_entry
 apollo_msg_post_shift_byte:
         jsr apollo_msg_read_byte
-        bcs apollo_msg_post_error
+        bcc apollo_msg_post_shift_read_ok
+        jmp apollo_msg_post_error
+apollo_msg_post_shift_read_ok:
         sta STATE_MSG_BYTE_TEMP
         ; Restore the source pointer, then write this byte at source + 4.
         sec
