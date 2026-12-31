@@ -29,12 +29,13 @@ The UART divisor assumes a 14.7456 MHz UART input clock; verify the actual emula
 
 ## Build
 
-Copy the four generated `.bin` files to the X16 SD card. The included `INSTALL.BASL` file is a Commander X16 BASLOAD program that uses the X16-specific `BLOAD` command to place the gateway, state, UART driver, and data bank at their assigned addresses. On the X16, run `BASLOAD "INSTALL.BASL"` and then `RUN`.
+Copy the four generated `.bin` files to the X16 SD card. The included `INSTALL.BASL` file is a Commander X16 BASLOAD program that uses the X16-specific `BLOAD` command to place the gateway, state, UART driver, and data bank at their assigned addresses. On the X16, run `BASLOAD "INSTALL.BASL"` and then `RUN`. After loading the platform, use `BASLOAD "TEST-DATA.BASL"` and `RUN` to verify the bank 3 read/write service.
 
-Build from the repository root:
+Build and run the static contract tests from the repository root:
 
 ```sh
 make cx16-core
+make cx16-test
 ```
 
 This builds independent PRGs and label files:
@@ -44,4 +45,4 @@ This builds independent PRGs and label files:
 - `build/cx16-serial.bin` / `build/cx16-serial.prg` / `build/cx16-serial.lbl`
 - `build/cx16-data.bin` / `build/cx16-data.prg` / `build/cx16-data.lbl`
 
-The target uses the repository's pinned 64tass toolchain. It is independent of the default C64 D64 build. The current CI/build target proves assembly and address-range checks; runtime testing still requires loading the modules in the user's X16 emulator and exercising bank switching and UART loopback.
+The target uses the repository's pinned 64tass toolchain. It is independent of the default C64 D64 build. `make cx16-test` runs the static memory-contract tests after assembling all four modules. The BASIC data test exercises the live bank 3 byte API; UART loopback and full nested-bank runtime tests remain to be run in the X16 emulator.
