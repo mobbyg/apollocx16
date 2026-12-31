@@ -56,8 +56,13 @@ class CX16MemoryContractTests(unittest.TestCase):
 
     def test_data_bank_bounds_and_layout(self):
         self.assertIn("cmp #$A1", self.data)
-        self.assertIn("cmp #$A8", self.data)
+        self.assertIn("cmp #$AA", self.data)
         self.assertIn(".fill $0400, 0", self.data)
+        self.assertRegex(self.memory, r"APOLLO_DATA_RX_BUFFER\\s*=\\s*\\$A500")
+        self.assertRegex(self.memory, r"APOLLO_DATA_BASE_BUFFER\\s*=\\s*\\$A600")
+        self.assertRegex(self.memory, r"APOLLO_DATA_TX_BUFFER\\s*=\\s*\\$A800")
+        self.assertRegex(self.memory, r"APOLLO_DATA_UTILITY\\s*=\\s*\\$A900")
+        self.assertRegex(self.memory, r"APOLLO_DATA_END\\s*=\\s*\\$AA00")
         self.assertEqual(self.data.count(".fill $0100, 0"), 3)
         self.assertIn("apollo_data_end != APOLLO_DATA_END", self.data)
         self.assertIn("apollo_data_to_stage_loop:", self.data)
@@ -65,7 +70,7 @@ class CX16MemoryContractTests(unittest.TestCase):
         self.assertIn("STATE_DATA_ZP_SAVE", self.memory)
         self.assertIn("lbl_state_data_zp_save:", self.state)
         self.assertIn(".fill STATE_STATUS_NAME - *, 0", self.state)
-        self.assertIn("cmp #$A7", self.data)
+        self.assertIn("cmp #$AA", self.data)
 
     def test_uart_stays_inside_platform_slot_and_exports_stable_api(self):
         self.assertIn("* = APOLLO_PLATFORM", self.serial)
