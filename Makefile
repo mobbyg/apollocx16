@@ -5,7 +5,7 @@ TASS_DIR := .tools/64tass-$(TASS_VERSION)
 TASS ?= $(TASS_DIR)/64tass
 TASS_SHA256 := 293d07eee73e0c6053fed60b65ed6f0559c7266f703b8ded92b25f2817c50ac8
 
-.PHONY: all test classic smoke integrity stability correctness y2k run cx16-serial
+.PHONY: all test classic smoke integrity stability correctness y2k run cx16-serial cx16-gateway cx16-state cx16-core
 
 # Refresh the distribution disk, even if an emulator has written to it.
 all:
@@ -17,7 +17,7 @@ all:
 # A local, pinned toolchain. Set TASS=64tass to use an existing installation.
 ifeq ($(TASS),$(TASS_DIR)/64tass)
 all: $(TASS_DIR)/64tass
-cx16-serial: $(TASS_DIR)/64tass
+cx16-serial cx16-gateway cx16-state: $(TASS_DIR)/64tass
 endif
 
 $(TASS_DIR)/64tass:
@@ -56,8 +56,17 @@ run: all
 	echo "Session disk: $$dir/apollo64.d64"; \
 	"$(VICE)" -ntsc -autostart "$$dir/apollo64.d64"
 
-# Assemble the first Commander X16 platform driver independently of the
-# historical C64 disk-image build.
+# Commander X16 fixed-RAM foundation; independent of the C64 disk build.
+cx16-core: cx16-gateway cx16-state cx16-serial
+
+cx16-gateway:
+	mkdir -p build
+	"$(TASS)" -q --cbm-prg -Wall -Werror --labels=build/cx16-gateway.lbl -o build/cx16-gateway.prg cx16/bank_gateway.asm
+
+cx16-state:
+	mkdir -p build
+	"$(TASS)" -q --cbm-prg -Wall -Werror --labels=build/cx16-state.lbl -o build/cx16-state.prg cx16/apollo_state.asm
+
 cx16-serial:
 	mkdir -p build
 	"$(TASS)" -q --cbm-prg -Wall -Werror --labels=build/cx16-serial.lbl -o build/cx16-serial.prg cx16/serial_uart.asm

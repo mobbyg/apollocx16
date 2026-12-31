@@ -1,35 +1,43 @@
 # Commander X16 implementation
 
-The CX16 port lives here, separately from the recovered C64 reference source in `src/`.
+The CX16 port is developed alongside the recovered C64 reference in `src/`. The CX16 implementation uses a single shared address contract in `memory.inc`; new code must use its symbols rather than duplicating numeric addresses.
 
-## Current modules
+## Implemented fixed-RAM foundation
 
-- `serial_uart.asm` — initial polling driver for UART1 at `$9FE0`, targeting the TL16C2550/16550-compatible serial/network card interface. It configures 9600 8N1, provides nonblocking and blocking byte receive/transmit routines, and deliberately does not install interrupts yet.
+| Module | Address | Purpose |
+| --- | --- | --- |
+| `bank_gateway.asm` | `$0400-$04FF` | Fixed-RAM gateway for calls into user RAM banks |
+| `apollo_state.asm` | `$0500-$05FF` | 256-byte Apollo state block and bounded bank-call bookkeeping |
+| `serial_uart.asm` | `$0600-$07FF` | UART1 polling driver |
+
+The low Apollo buffer reservations remain at their original addresses: message index `$0800-$0BFF`, receive/base buffer `$0C00-$0CFF`, transmit buffer `$0D00-$0DFF`, and utility buffer `$0E00-$0EFF`. The proposed BASIC start remains `$0F01` pending a ROM-level startup/LOAD test.
+
+## Bank-call contract
+
+Each banked module is loaded into a user RAM bank and provides a common entry point at `$A000`. BASIC and fixed-RAM code call `apollo_bank_call` with A set to the target bank. The gateway rejects bank zero, supports up to eight nested calls, restores the previous bank, and preserves A/X/Y and processor flags returned by the module.
+
+The gateway and its bookkeeping remain in fixed RAM. IRQ handlers must also remain fixed-RAM resident and must not call the gateway. No banked code may assume that its bank remains selected after making a gateway call.
+
+This is the first executable memory-management foundation. It does not yet mean the recovered interface or Punter code has been ported: those modules still contain C64 KERNAL, zero-page, screen, and serial dependencies and must be converted to the platform contract before loading into these banks.
+
+## UART1 driver
+
+`serial_uart.asm` targets UART1 at `$9FE0`, configured for 9600 baud, 8N1, FIFO enabled, and polling mode. It provides nonblocking and blocking byte receive/transmit routines. It deliberately does not install interrupts.
+
+The UART divisor assumes a 14.7456 MHz UART input clock; verify the actual emulator/card clock before treating the default divisor as final.
 
 ## Build
 
 From the repository root:
 
 ```sh
-make cx16-serial
+make cx16-core
 ```
 
-This produces:
+This builds independent PRGs and label files:
 
-- `build/cx16-serial.prg`
-- `build/cx16-serial.lbl`
+- `build/cx16-gateway.prg` / `build/cx16-gateway.lbl`
+- `build/cx16-state.prg` / `build/cx16-state.lbl`
+- `build/cx16-serial.prg` / `build/cx16-serial.lbl`
 
-The target uses the repository's pinned 64tass toolchain. It is independent of the default C64 D64 build.
-
-## Driver contract
-
-The module is assembled at `$0400`, in fixed RAM reserved by the X16 memory map for machine-code helpers. It does not alter BASIC or KERNAL vectors.
-
-- `serial_init`: configure UART1 for 9600 baud, 8N1, FIFO enabled, polling mode.
-- `serial_set_divisor`: A = divisor low byte, X = divisor high byte.
-- `serial_try_get`: A = received byte, carry set when available; carry clear when empty.
-- `serial_get`: wait for one byte and return it in A.
-- `serial_try_put`: A = byte to send; carry set when accepted, clear when transmitter is not ready.
-- `serial_put`: wait until the byte can be sent.
-
-This is the first hardware driver, not yet a complete BBS serial subsystem. It has not yet been exercised on the user's emulator build or physical card. The next validation step is to assemble it, load it in the X16 emulator with UART1 enabled, and run a loopback/terminal byte test before building the buffered modem layer on top.
+The target uses the repository's pinned 64tass toolchain. It is independent of the default C64 D64 build. The current CI/build target proves assembly and address-range checks; runtime testing still requires loading the modules in the user's X16 emulator and exercising bank switching and UART loopback.
