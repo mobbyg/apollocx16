@@ -43,8 +43,14 @@ state_baud_divisor:        .word 0
 state_status_baud:         .byte 0
 state_status_name:         .fill 16, 0
 
-; The bank gateway's bounded nesting stack.
+        .fill STATE_DATA_COMMAND - *, 0
+state_data_command:        .byte 0
+state_data_pointer:        .word 0
+state_data_value:          .byte 0
+state_data_status:         .byte 0
+
         .fill STATE_BANK_DEPTH - *, 0
+; The bank gateway's bounded nesting stack.
 state_bank_depth:          .byte 0
 state_bank_targets:        .fill APOLLO_MAX_BANK_DEPTH, 0
 state_bank_saved:          .fill APOLLO_MAX_BANK_DEPTH, 0
