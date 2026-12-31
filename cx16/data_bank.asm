@@ -9,7 +9,7 @@
 
 * = APOLLO_DATA_ENTRY
 
-apollo_data_entry:
+lbl_apollo_data_entry:
         lda STATE_DATA_COMMAND
         cmp #$01
         beq apollo_data_read
@@ -143,6 +143,6 @@ apollo_transmit_buffer:
         .fill $0100, 0
 apollo_utility_buffer:
         .fill $0100, 0
-apollo_data_end:
+lbl_apollo_data_end:
 
-.cerror apollo_data_end != APOLLO_DATA_END, "Apollo data bank layout must end at $A800"
+.cerror lbl_apollo_data_end != APOLLO_DATA_END, "Apollo data bank layout must end at $A800"
