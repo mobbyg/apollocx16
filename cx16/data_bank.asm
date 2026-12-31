@@ -3,7 +3,7 @@
 ; base buffer $A600-$A7D7, transmit $A800-$A8FF, utility $A900-$A9FF.
 ; Invoke through apollo_bank_call with A=APOLLO_DATA_BANK.
 ; STATE_DATA_COMMAND: 1=read byte, 2=write byte.
-; STATE_DATA_POINTER: absolute address in $A100-$A7FF.
+; STATE_DATA_POINTER: absolute address in $A100-$A9FF.
 ; STATE_DATA_VALUE: byte to write. Read returns byte in A.
 ; Errors return A=$FF with carry set.
 
@@ -155,4 +155,4 @@ apollo_utility_buffer:
         .fill $0100, 0
 lbl_apollo_data_end:
 
-.cerror lbl_apollo_data_end != APOLLO_DATA_END, "Apollo data bank layout must end at $A800"
+.cerror lbl_apollo_data_end != APOLLO_DATA_END, "Apollo data bank layout must end at $AA00"
