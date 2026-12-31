@@ -77,6 +77,23 @@ apollo_cx16_boot:
         sta copy_count+1
         jsr copy_bytes
 
+        ; Install the original Apollo Punter protocol in user RAM bank 2.
+        lda #APOLLO_PUNTER_BANK
+        sta X16_RAM_BANK
+        lda #<punter_image
+        sta APOLLO_ZP_PTR
+        lda #>punter_image
+        sta APOLLO_ZP_PTR+1
+        lda #<APOLLO_BANK_ENTRY
+        sta APOLLO_ZP_STAGE_PTR
+        lda #>APOLLO_BANK_ENTRY
+        sta APOLLO_ZP_STAGE_PTR+1
+        lda #<(punter_image_end-punter_image)
+        sta copy_count
+        lda #>(punter_image_end-punter_image)
+        sta copy_count+1
+        jsr copy_bytes
+
         ; Install Apollo's data services and buffers in bank 3.
         lda #APOLLO_DATA_BANK
         sta X16_RAM_BANK
@@ -144,6 +161,9 @@ serial_image_end:
 interface_image:
         .binary "../build/cx16-interface.bin"
 interface_image_end:
+punter_image:
+        .binary "../build/cx16-punter.bin"
+punter_image_end:
 data_image:
         .binary "../build/cx16-data.bin"
 data_image_end:
