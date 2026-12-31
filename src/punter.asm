@@ -5,9 +5,34 @@
 ; File 2 is the serial port. BASIC opens file 5 for disk I/O after the
 ; type exchange. PEEK(512) reads the transfer result (0 success, 1 error).
 
-; Zero page, KERNAL and Apollo64 interface
+; Platform selection. The original C64 build remains the default.
+; CX16 uses the same Punter protocol and packet layout, with UART1 replacing
+; the C64 KERNAL RS-232 ring and shared Apollo state replacing C64 workspace.
+APOLLO_CX16 = 0
+.weak
+APOLLO_CX16 = 0
+.endweak
+
 selector           = $0062
 buffer_ptr         = $0064
+readst             = $ffb7
+chkin              = $ffc6
+chkout             = $ffc9
+clrchn             = $ffcc
+chrin              = $ffcf
+chrout             = $ffd2
+
+.if APOLLO_CX16
+        .include "../cx16/memory.inc"
+status             = $aa1f
+result             = STATE_PUNTER_RESULT
+carrier            = STATE_CARRIER
+file_type          = STATE_FILE_TYPE
+saved_rom_bank     = $aa20
+SERIAL_INIT_API    = APOLLO_PLATFORM
+SERIAL_TRY_GET_API = APOLLO_PLATFORM + 3
+SERIAL_PUT_API     = APOLLO_PLATFORM + 12
+.else
 status             = $0096
 device             = $00ba
 rx_ptr             = $00f7
@@ -21,12 +46,7 @@ file_type          = $03fc
 idle_tenths        = $dc08
 idle_seconds       = $dc09
 rs232_setup        = $ef7e
-readst             = $ffb7
-chkin              = $ffc6
-chkout             = $ffc9
-clrchn             = $ffcc
-chrin              = $ffcf
-chrout             = $ffd2
+.endif
 
 ; Protocol workspace and two alternating packet pages at $ab00 and $ac00
 window             = $aa00
@@ -92,6 +112,13 @@ select_command:
         sta selector
         tsx
         stx saved_sp
+.if APOLLO_CX16
+        ; Channel I/O entry points live in KERNAL ROM bank zero.
+        lda X16_ROM_BANK
+        sta saved_rom_bank
+        lda #$00
+        sta X16_ROM_BANK
+.endif
         lda #<commands
         clc
         adc selector
@@ -200,6 +227,27 @@ code_done:
 
 ; Read the KERNAL RS-232 ring directly. Status 2 means no byte yet.
 get_byte:
+.if APOLLO_CX16
+        ; UART1 is polled directly; no C64 KERNAL RS-232 ring is involved.
+        tya
+        pha
+        jsr SERIAL_TRY_GET_API
+        bcs uart_byte_ready
+        lda #$02
+        sta status
+        lda #$00
+        sta result
+        pla
+        tay
+        rts
+uart_byte_ready:
+        sta result
+        lda #$00
+        sta status
+        pla
+        tay
+        rts
+.else
         tya
         pha
         lda rx_end
@@ -230,9 +278,21 @@ restore_device:
         sta device
         pla
         rts
+.endif
 
 ; Send three bytes from the code table, starting at Y.
 send_code:
+.if APOLLO_CX16
+        ldx #$00
+send_code_byte:
+        lda codes,y
+        jsr SERIAL_PUT_API
+        iny
+        inx
+        cpx #$03
+        bne send_code_byte
+        rts
+.else
         ldx #$02
         jsr chkout
         ldx #$00
@@ -244,6 +304,7 @@ send_code_byte:
         cpx #$03
         bne send_code_byte
         jmp clrchn
+.endif
 
 ; Reply GOO or BAD, wait for ACK, then ask for the next block with S/B.
 receive_block:
@@ -286,6 +347,10 @@ read_data:
         cmp #$08
         beq request_block
 block_done:
+.if APOLLO_CX16
+        lda saved_rom_bank
+        sta X16_ROM_BANK
+.endif
         rts
 
 ; Finish receiving with the SYN and S/B handshake.
@@ -369,6 +434,15 @@ resend:
         lda (buffer_ptr),y
         sta count
         jsr other_buffer
+.if APOLLO_CX16
+        ldy #$00
+send_byte:
+        lda (buffer_ptr),y
+        jsr SERIAL_PUT_API
+        iny
+        cpy count
+        bne send_byte
+.else
         ldx #$02
         jsr chkout
         ldy #$00
@@ -379,6 +453,7 @@ send_byte:
         cpy count
         bne send_byte
         jsr clrchn
+.endif
         lda #$00
         rts
 
@@ -843,6 +918,10 @@ progress_done:
         rts
 
 init_serial:
+.if APOLLO_CX16
+        jsr SERIAL_INIT_API
+        rts
+.else
         jsr rs232_setup
         lda cia2_mask
         cmp #$80
@@ -850,10 +929,17 @@ init_serial:
         cmp #$92
         beq init_serial
         rts
+.endif
 
 ; Abort on carrier loss, a 30-second timeout or shift_flags = 2. Unwind
 ; the nested JSRs so the final RTS returns directly to the caller.
 check_abort:
+.if APOLLO_CX16
+        lda carrier
+        beq unwind
+        lda STATE_ABORT_FLAG
+        bne unwind
+.else
         lda carrier
         beq unwind
         lda idle_seconds
@@ -862,6 +948,7 @@ check_abort:
         lda shift_flags
         cmp #$02
         bne set_error
+.endif
 unwind:
         pla
         tsx
@@ -875,8 +962,13 @@ done:
 
 reset_timer:
         lda #$00
+.if APOLLO_CX16
+        sta idle_count
+        sta idle_count+1
+.else
         sta idle_tenths
         sta idle_seconds
+.endif
         rts
 
 max_length:
