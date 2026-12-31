@@ -15,6 +15,7 @@ class CX16MemoryContractTests(unittest.TestCase):
         cls.data = (ROOT / "cx16/data_bank.asm").read_text()
         cls.serial = (ROOT / "cx16/serial_uart.asm").read_text()
         cls.interface = (ROOT / "cx16/interface_bank.asm").read_text()
+        cls.original_interface = (ROOT / "src/interface.asm").read_text()
         cls.punter = (ROOT / "src/punter.asm").read_text()
         cls.boot = (ROOT / "cx16/boot.asm").read_text()
         cls.installer = (ROOT / "cx16/INSTALL.BASL").read_text()
@@ -99,6 +100,11 @@ class CX16MemoryContractTests(unittest.TestCase):
         self.assertIn("cx16-core: cx16-gateway cx16-state cx16-serial cx16-data cx16-interface", self.makefile)
         for name in ("gateway", "state", "serial", "data", "interface", "punter"):
             self.assertIn(f"build/cx16-{name}.bin", self.makefile)
+
+    def test_original_interface_selects_the_cx16_terminal_port(self):
+        self.assertIn(".include \"../cx16/interface_bank.asm\"", self.original_interface)
+        self.assertIn("-D APOLLO_CX16=1", self.makefile)
+        self.assertIn("src/interface.asm", self.makefile)
 
     def test_original_punter_uses_cx16_gateway_and_uart1(self):
         self.assertIn("STATE_PUNTER_COMMAND", self.memory)
