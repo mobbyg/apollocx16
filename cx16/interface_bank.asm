@@ -1,27 +1,31 @@
-; ApolloCX16 bank 1 interface service.
-; This is the first CX16-native replacement for Apollo's C64 interface.
-; It deliberately keeps the original BASIC/assembly boundary simple:
-; BASIC sets STATE_INTERFACE_COMMAND and STATE_INTERFACE_CHAR, then calls
-; the fixed gateway stub at $04A0 (SYS 1184).
+; ApolloCX16 port of Apollo64 terminal I/O.
 ;
-; Commands:
-;   1 - initialize UART1
-;   2 - output STATE_INTERFACE_CHAR to the local VERA console and UART1
-;   3 - non-blocking input; serial first, then local keyboard
-;   4 - blocking input; serial first, then local keyboard
+; This replaces the temporary console demonstration with the terminal path
+; used by the original Apollo interface (my_chrout, my_getin, term,
+; modem_in and modem_out). The BBS command/message engine remains in
+; src/interface.asm and is being migrated against this shared-state contract.
+;
+; STATE_INTERFACE_COMMAND:
+;   1 initialize UART1 and mark the caller online
+;   2 output STATE_INTERFACE_CHAR locally and to the caller
+;   3 non-blocking input, serial first then local keyboard
+;   4 blocking input, serial first then local keyboard
+;   5 Apollo terminal mode; underscore exits, as in the original term routine
+;   6 modem input only (non-blocking)
+;   7 modem output only
+;
 ; Results:
-;   STATE_INTERFACE_CHAR receives input byte for commands 3 and 4.
-;   STATE_INTERFACE_RESULT is zero when no byte was available, one otherwise.
+;   STATE_INTERFACE_CHAR and STATE_INPUT_KEY contain received input.
+;   STATE_INTERFACE_RESULT is 1 when input is available, otherwise 0.
 ;
-; The UART routines live in fixed RAM at $0600, so this banked module can
-; call them without switching banks again.
+; The module is called through the fixed-RAM gateway in bank 1.
 
 .include "memory.inc"
 
 X16_CHROUT = $FFD2
 X16_GETIN  = $FFE4
 
-; Stable jump-table entries in the fixed-RAM UART driver.
+; Stable fixed-RAM UART API.
 SERIAL_INIT     = APOLLO_PLATFORM
 SERIAL_TRY_GET  = APOLLO_PLATFORM + 3
 SERIAL_GET      = APOLLO_PLATFORM + 6
@@ -41,98 +45,195 @@ apollo_interface_entry:
         cmp #$04
         beq apollo_interface_get_input
         cmp #$05
-        beq apollo_interface_console
-        lda #$FF
+        beq apollo_interface_term
+        cmp #$06
+        beq apollo_interface_modem_input
+        cmp #$07
+        beq apollo_interface_modem_output
+        lda #$ff
         sta STATE_INTERFACE_RESULT
         sec
         rts
 
+; Initialize the caller transport. The BBS sets carrier/online policy.
 apollo_interface_init:
         jsr SERIAL_INIT
-        lda #$00
-        sta STATE_INTERFACE_RESULT
+        stz STATE_ABORT_FLAG
+        lda #$ff
+        sta STATE_ONLINE
+        sta STATE_CARRIER
+        stz STATE_INTERFACE_RESULT
         clc
         rts
 
-; Output remains visible locally while being sent to the caller.
+; Apollo my_chrout equivalent: local display plus caller output, honoring
+; REMOTE_ONLY and ADD_LF. Terminal translation is applied to both channels.
 apollo_interface_output:
         lda STATE_INTERFACE_CHAR
-        pha
+        jsr apollo_translate_output
+        sta apollo_char_temp
+
+        lda STATE_REMOTE_ONLY
+        bne apollo_output_remote
+        lda apollo_char_temp
         jsr X16_CHROUT
-        pla
+
+apollo_output_remote:
+        lda STATE_ONLINE
+        beq apollo_output_done
+        lda apollo_char_temp
         jsr SERIAL_PUT
-        lda #$00
-        sta STATE_INTERFACE_RESULT
+        cmp #$0d
+        bne apollo_output_done
+        lda STATE_ADD_LF
+        beq apollo_output_done
+        lda #$0a
+        jsr SERIAL_PUT
+
+apollo_output_done:
+        stz STATE_INTERFACE_RESULT
         clc
         rts
 
-; Return the next serial byte, falling back to the local keyboard.
+; Apollo my_getin equivalent. Prefer the caller, then poll the local keyboard.
 apollo_interface_try_input:
         jsr SERIAL_TRY_GET
-        bcs apollo_interface_input_ready
+        bcs apollo_input_ready
         jsr X16_GETIN
-        beq apollo_interface_no_input
-apollo_interface_input_ready:
+        beq apollo_input_empty
+        jsr apollo_translate_input
+
+apollo_input_ready:
         sta STATE_INTERFACE_CHAR
+        sta STATE_INPUT_KEY
         lda #$01
         sta STATE_INTERFACE_RESULT
+        lda STATE_INTERFACE_CHAR
         clc
         rts
 
-apollo_interface_no_input:
+apollo_input_empty:
+        stz STATE_INTERFACE_RESULT
         lda #$00
-        sta STATE_INTERFACE_RESULT
         clc
         rts
 
 apollo_interface_get_input:
-        jsr SERIAL_TRY_GET
-        bcs apollo_interface_input_ready
-        jsr X16_GETIN
+        jsr apollo_interface_try_input
+        lda STATE_INTERFACE_RESULT
         beq apollo_interface_get_input
-        jmp apollo_interface_input_ready
+        lda STATE_INTERFACE_CHAR
+        rts
 
-; Command 5: interactive UART console. Serial input is displayed locally;
-; local keyboard input is echoed and transmitted. ESC returns to BASIC.
-apollo_interface_console:
+; Original Apollo term loop: local keyboard bytes go to the caller, incoming
+; caller bytes go to the local display. The original underscore exit key is kept.
+apollo_interface_term:
         jsr SERIAL_INIT
-        ldx #$00
-apollo_interface_banner:
-        lda apollo_console_banner,x
-        beq apollo_interface_console_loop
-        phx
-        jsr X16_CHROUT
-        plx
-        inx
-        bne apollo_interface_banner
+        lda #$ff
+        sta STATE_ONLINE
+        stz STATE_ABORT_FLAG
 
-apollo_interface_console_loop:
+apollo_term_loop:
         jsr SERIAL_TRY_GET
-        bcc apollo_interface_console_keyboard
-        jsr X16_CHROUT
-        jmp apollo_interface_console_loop
-
-apollo_interface_console_keyboard:
-        jsr X16_GETIN
-        beq apollo_interface_console_loop
-        cmp #$1B
-        beq apollo_interface_console_exit
+        bcc apollo_term_keyboard
+        jsr apollo_translate_input
         pha
-        jsr X16_CHROUT
+        lda STATE_REMOTE_ONLY
+        bne apollo_term_remote_received
         pla
-        jsr SERIAL_PUT
-        jmp apollo_interface_console_loop
+        jsr X16_CHROUT
+        jmp apollo_term_loop
 
-apollo_interface_console_exit:
-        lda #$00
-        sta STATE_INTERFACE_RESULT
+apollo_term_remote_received:
+        pla
+        jmp apollo_term_loop
+
+apollo_term_keyboard:
+        jsr X16_GETIN
+        beq apollo_term_loop
+        cmp #$5f
+        beq apollo_term_exit
+        jsr apollo_translate_output
+        jsr SERIAL_PUT
+        jmp apollo_term_loop
+
+apollo_term_exit:
+        stz STATE_ONLINE
+        lda #$01
+        sta STATE_ABORT_FLAG
+        stz STATE_INTERFACE_RESULT
         clc
         rts
 
-apollo_console_banner:
-        .text "APOLLO CX16 UART CONSOLE"
-        .byte 13
-        .text "9600 8N1 - PRESS ESC TO EXIT"
-        .byte 13, 0
+; modem_in: caller data only, without falling back to the local keyboard.
+apollo_interface_modem_input:
+        jsr SERIAL_TRY_GET
+        bcc apollo_input_empty
+        jsr apollo_translate_input
+        jmp apollo_input_ready
 
-.cerror * > $C000, "Apollo CX16 interface exceeds RAM bank 1"
+; modem_out: send the shared character without local echo.
+apollo_interface_modem_output:
+        lda STATE_INTERFACE_CHAR
+        jsr apollo_translate_output
+        lda STATE_ONLINE
+        beq apollo_output_done
+        lda STATE_INTERFACE_CHAR
+        jsr SERIAL_PUT
+        stz STATE_INTERFACE_RESULT
+        clc
+        rts
+
+; Apollo's PETSCII/ASCII case conversion. ANSI mode preserves printable bytes;
+; the full color/escape mapping is retained for the subsequent interface pass.
+apollo_translate_output:
+        ldx STATE_TERMINAL_MODE
+        cpx #$01
+        bne apollo_translate_output_done
+        cmp #$41
+        bcc apollo_translate_output_lower
+        cmp #$5b
+        bcs apollo_translate_output_lower
+        clc
+        adc #$20
+        rts
+apollo_translate_output_lower:
+        cmp #$61
+        bcc apollo_translate_output_done
+        cmp #$7b
+        bcs apollo_translate_output_done
+        sec
+        sbc #$20
+apollo_translate_output_done:
+        rts
+
+apollo_translate_input:
+        ldx STATE_TERMINAL_MODE
+        cpx #$01
+        bne apollo_translate_input_done
+        cmp #$41
+        bcc apollo_translate_input_lower
+        cmp #$5b
+        bcs apollo_translate_input_lower
+        clc
+        adc #$20
+        rts
+apollo_translate_input_lower:
+        cmp #$61
+        bcc apollo_translate_input_shifted
+        cmp #$7b
+        bcs apollo_translate_input_shifted
+        sec
+        sbc #$20
+        rts
+apollo_translate_input_shifted:
+        cmp #$08
+        bne apollo_translate_input_done
+        lda #$14
+apollo_translate_input_done:
+        rts
+
+apollo_char_temp:
+        .byte $00
+
+.cerror * > $C000, "Apollo CX16 terminal interface exceeds RAM bank 1"
