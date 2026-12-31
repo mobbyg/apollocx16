@@ -15,5 +15,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y 64tass
+      - name: Verify original C64 build and tests
+        run: make TASS=64tass test
       - name: Assemble CX16 modules and run contract tests
         run: make TASS=64tass cx16-test
