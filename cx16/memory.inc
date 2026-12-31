@@ -86,7 +86,6 @@ STATE_PUNTER_RESULT   = APOLLO_STATE + $22
 STATE_PUNTER_COMMAND  = APOLLO_STATE + $62
 ; Message-index API state used by the CX16 port of Apollo's original
 ; display/read routines. The index itself remains in data bank 3.
-STATE_MSG_COMMAND     = APOLLO_STATE + $63
 STATE_MSG_POINTER     = APOLLO_STATE + $64
 STATE_MSG_BASE_INDEX  = APOLLO_STATE + $66
 STATE_MSG_RESULT      = APOLLO_STATE + $67
