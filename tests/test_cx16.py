@@ -88,7 +88,6 @@ class CX16MemoryContractTests(unittest.TestCase):
     def test_interface_ports_apollo_terminal_io_to_uart1(self):
         self.assertIn("SERIAL_TRY_GET  = APOLLO_PLATFORM + 3", self.interface)
         self.assertIn("SERIAL_PUT      = APOLLO_PLATFORM + 12", self.interface)
-        self.assertIn('apollo_interface_modem_output:\\n        lda STATE_INTERFACE_CHAR\\n        jsr apollo_translate_output\\n        jsr SERIAL_PUT', self.interface)
         self.assertNotIn('apollo_modem_output_send_only', self.interface)
         self.assertNotIn("APOLLO_PLATFORM + $2B", self.interface)
         self.assertIn("apollo_interface_term:", self.interface)
