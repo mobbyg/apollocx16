@@ -21,6 +21,14 @@ The gateway and its bookkeeping remain in fixed RAM. IRQ handlers must also rema
 
 This is the first executable memory-management foundation. It does not yet mean the recovered interface or Punter code has been ported: those modules still contain C64 KERNAL, zero-page, screen, and serial dependencies and must be converted to the platform contract before loading into these banks.
 
+## SysOp configuration port
+
+The original `src/sysop.bas` configuration workflow is incorporated into the existing `INSTALL.BASL`; no additional BASIC source file is required. The CX16 editor retains the original message-base, catalog, file-area, command/access and miscellaneous settings, and reads/writes the original `+MESSAGE BASE`, `+HOLD`, `+CATALOGS`, `+CATALOGn` and `+CONFIG` formats.
+
+The editor uses the CX16 UART terminal input/output routines and CMDR-DOS file operations. Legacy C64 drive numbers and DOS initialization commands are not sent to the X16. The save path stages `+A64.NEW`, renames the previous file to `+A64.OLD`, installs the staged file, and restores the previous file if replacement fails. User-record positioning is sequential rather than using the C64 drive's relative-record `P` command.
+
+The editor is exposed from the authenticated menu only to account ID 1. Static CI verifies the source contracts; interactive configuration and disk-write behavior still require emulator testing against a prepared Apollo data set.
+
 ## UART1 driver
 
 `serial_uart.asm` targets UART1 at `$9FE0`, configured for 9600 baud, 8N1, FIFO enabled, and polling mode. It provides nonblocking and blocking byte receive/transmit routines. It deliberately does not install interrupts.
