@@ -236,7 +236,7 @@ class CX16MemoryContractTests(unittest.TestCase):
         self.assertIn('IF ZG=18 THEN GOSUB32500', bbs)
         self.assertIn('32500 GOSUB30000:IF E<>0 THEN RETURN', bbs)
         self.assertIn('32700 NF$=MID$(CAT$,3,P-4)', bbs)
-        self.assertIn('32720 PRINT#14,"R0:"+SPT        self.assertIn('POKE1378,9:SYS1192', bbs)
+        self.assertIn('32720 PRINT#14,"R0:"+SPT$', bbs)
         self.assertIn('POKE1378,3:SYS1192', bbs)
         self.assertIn('POKE1378,12:SYS1192', bbs)
         self.assertIn('POKE1378,6:SYS1192', bbs)
