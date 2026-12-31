@@ -113,6 +113,17 @@ class CX16MemoryContractTests(unittest.TestCase):
         self.assertIn("-D APOLLO_CX16=1", self.makefile)
         self.assertIn("src/interface.asm", self.makefile)
 
+    def test_bbs_installer_has_uart_login_and_userlog_reader(self):
+        bbs = self.installer
+        self.assertIn('DIM U$(18)', bbs)
+        self.assertIn('POKE 1376,1:SYS 1184', bbs)
+        self.assertIn('POKE 1376,3:SYS 1184', bbs)
+        self.assertIn('POKE 1376,2:SYS 1184', bbs)
+        self.assertIn('OPEN 5,8,5,"+USERLOG,S,R"', bbs)
+        self.assertIn('IF A$<>U$(2) THEN', bbs)
+        self.assertIn('GET#5,C$:FE=ST', bbs)
+        self.assertIn('MESSAGE AND SYSOP SERVICES ARE NEXT', bbs)
+
     def test_original_punter_uses_cx16_gateway_and_uart1(self):
         self.assertIn("STATE_PUNTER_COMMAND", self.memory)
         self.assertIn("apollo_punter_entry:", self.punter)
