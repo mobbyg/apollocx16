@@ -46,11 +46,17 @@ apollo_interface_entry:
         cmp #$04
         beq apollo_interface_get_input
         cmp #$05
-        beq apollo_interface_term
+        bne apollo_dispatch_06
+        jmp apollo_interface_term
+apollo_dispatch_06:
         cmp #$06
-        beq apollo_interface_modem_input
+        bne apollo_dispatch_07
+        jmp apollo_interface_modem_input
+apollo_dispatch_07:
         cmp #$07
-        beq apollo_interface_modem_output
+        bne apollo_dispatch_invalid
+        jmp apollo_interface_modem_output
+apollo_dispatch_invalid:
         lda #$ff
         sta STATE_INTERFACE_RESULT
         sec
@@ -82,7 +88,9 @@ apollo_interface_output:
 
 apollo_output_remote:
         lda STATE_ONLINE
-        beq apollo_output_done
+        bne apollo_modem_output_send
+        jmp apollo_output_done
+apollo_modem_output_send:
         lda apollo_char_temp
         jsr SERIAL_PUT
         cmp #$0d
