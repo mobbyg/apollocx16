@@ -44,7 +44,9 @@ apollo_interface_entry:
         cmp #$03
         beq apollo_interface_try_input
         cmp #$04
-        beq apollo_interface_get_input
+        bne apollo_dispatch_05
+        jmp apollo_interface_get_input
+apollo_dispatch_05:
         cmp #$05
         bne apollo_dispatch_06
         jmp apollo_interface_term
