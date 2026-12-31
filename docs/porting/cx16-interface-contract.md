@@ -1,6 +1,6 @@
 # Commander X16 port: recovered interface contract
 
-Status: discovery baseline, not an implementation. The C64 sources remain the behavioral reference. This document records the contracts that must survive while the hardware implementation is replaced.
+Status: implementation in progress. The original C64 source and build remain the behavioral reference and are preserved. The CX16 target now has a native startup/runtime, UART1 interface, caller login, core BBS menus, message and private-mail paths, file-area/Punter operations, and SysOp utilities. CI assembles the CX16 modules and checks source contracts; full BBS runtime testing against Apollo disk data is still required.
 
 ## Porting rule
 
@@ -51,7 +51,7 @@ The interface image is assembled at `$B000`. Its public jump table is fixed at t
 | 49206 | `blocks` | Directory/block allocation helper |
 | 49209 | `normalize_date` | Normalize date string; return MM/DD/YYYY and parsed date fields |
 
-The CX16 compatibility layer should expose named routines for these operations. BASIC call sites should be migrated to those names or to a compact CX16 jump table, rather than preserving magic C64 addresses.
+The CX16 implementation uses the fixed-RAM gateway at `SYS 1184` for interface operations and `SYS 1192` for Punter operations. The C64 jump-table addresses above remain reference-only. The CX16 BASIC runtime uses native `GOSUB` helpers in the existing `cx16/INSTALL.BASL`; the original C64 `@` syntax is not carried into the CX16 program.
 
 ### Custom BASIC `@` commands
 
@@ -128,23 +128,25 @@ The X16 has a different memory map, VERA display hardware, different KERNAL APIs
 
 ## Implemented CX16 message-file reader
 
-The existing `cx16/INSTALL.BASL` now contains the Apollo message-file reader at lines 63200-63380. It opens the original `+MSG<number>` sequential file on the configured message-storage device/partition, reads Apollo's seven CR-delimited header fields, and streams the remaining body through the CX16 terminal output service. It uses the caller's stored lines-per-page setting and allows the reader to be stopped at a page prompt.
+The existing `cx16/INSTALL.BASL` contains the Apollo message-file reader at lines 63200-63380 and connects it to the BBS message menu. It opens the original `+MSG<number>` sequential file on the configured message-storage device/partition, reads Apollo's seven CR-delimited header fields, and streams the body through the CX16 terminal output service. It uses the caller's stored lines-per-page setting and supports reread, private reply, and author/SysOp deletion.
 
-This is the CX16 replacement for the file/header/body portion of the original `src/apollo.bas` routine at 20500-20630 and the interface `dump` call. It is a callable subroutine, but the BBS message menu has not yet been wired to it. It has source-contract coverage only; message rendering and paging still require emulator verification against the supplied Apollo disk data.
+Public posting writes the original `+MSG<number>` format, inserts the ID into the selected base index, and persists the original `+MESSAGE BASE` image. Public deletion removes the ID, saves the shortened index, and scratches the message file. Private mail supports send, scan, read, autoreply, delete, and renumbering. These paths have source-contract coverage; message rendering, paging, disk writes, and the full interaction still require emulator verification against the supplied Apollo disk data.
 
-## Implemented CX16 message-index read API
+## Implemented CX16 message-index API
 
-The CX16 branch of `src/interface.asm` now provides the first read-only part of Apollo's original message-index interface through the existing fixed call gateway at `SYS 1184`. Set `STATE_INTERFACE_COMMAND` and call the gateway:
+The CX16 branch of `src/interface.asm` provides the message-index operations through the fixed call gateway at `SYS 1184`. Set `STATE_INTERFACE_COMMAND` and call the gateway:
 
 | Command | Purpose | Inputs | Results |
 | ---: | --- | --- | --- |
 | 8 | Reset message-index cursor to the first base | none | `STATE_MSG_POINTER` points after Apollo's initial two-byte FF separator |
 | 9 | Select a message base | `STATE_MSG_BASE_INDEX` (1-based), `STATE_MSG_BASE_COUNT` | NUL-terminated base name in `STATE_MSG_NAME_BUFFER`, length in `STATE_MSG_NAME_LENGTH`; cursor points to that base's message IDs |
 | 10 | Read the next unread message ID | `STATE_FIRST_NEW` (16-bit) | ID in `STATE_MSG_ID`; result 1 for an eligible message or 50 at the base terminator/end of index |
+| 11 | Insert a posted message ID | `STATE_MSG_ID`, `STATE_MSG_INDEX_LENGTH` | Inserts the original four-byte FF/ID entry and increments the index length |
+| 12 | Delete a message ID | `STATE_MSG_ID`, `STATE_MSG_INDEX_LENGTH` | Removes the matching ID, compacts the remaining index, and decrements the index length |
 
 The message index remains in the original 1 KB allocation in data bank 3 at `$A100-$A4FF`; its header occupies the first 18 bytes and the first base starts at `$A112`. The port follows Apollo's two-byte and four-byte FF delimiters and reads through the existing bounded data-bank API. Reads stop at the end of the original index allocation rather than continuing into the adjacent buffers.
 
-This is only the index-navigation foundation. Message body reading, display formatting, posting, autoreply, deletion, index insertion/compaction, and saving `+MESSAGE BASE` are not yet ported. The BASIC message menus are not yet wired to these commands. CI verifies assembly and source contracts; the API still needs an emulator test against an actual Apollo message-base file before being treated as runtime-verified.
+The index remains in the original 1 KB allocation in data bank 3 at `$A100-$A4FF`; its header occupies the first 18 bytes and the first base starts at `$A112`. The port preserves Apollo's two-byte and four-byte FF delimiters and reads/writes through the bounded data-bank API. The API is connected to BASIC posting, reading, and deletion routines. CI verifies assembly and source contracts; the API still needs an emulator test against an actual Apollo message-base file before being treated as runtime-verified.
 
 ## Punter boundary
 
@@ -155,25 +157,24 @@ This is only the index-navigation foundation. Message body reading, display form
 - file create/read/write/close;
 - packet-buffer allocation.
 
-The CX16 serial backend should use the actual serial device/API selected for the target setup. The in-process ZiModem UART emulator is a development/test transport, not a reason to hard-code its register interface into the BBS.
+The CX16 Punter module is loaded in RAM bank 2 and calls the shared UART1 serial service. The BASIC file-area and SysOp upload/download paths use the existing Punter type and file-transfer commands. UART1 is initialized by the CX16 interface module; the BBS WFC handles modem RING/CONNECT and carrier-loss logoff. The ZiModem UART emulator is the current development transport, but the serial API remains isolated from the BBS logic. Punter transfers still require runtime testing.
 
 ## Known unresolved call sites
 
-- BASIC calls `SYS61310` in file-transfer paths. The Punter source defines `rs232_setup = $EF7E` (decimal 61310), and its `init_serial` routine calls that same KERNAL entry. This is the C64 KERNAL RS-232 setup routine, not an Apollo jump-table entry. Replace it with the CX16 serial-device initialization service.
+- The original C64 BASIC and Punter sources still reference `SYS61310` / `$EF7E` for KERNAL RS-232 setup. Those calls remain in the preserved C64 path; the CX16 runtime uses the UART1 serial service and does not call the C64 KERNAL address.
 - The `@J` command invokes arbitrary numeric machine-code addresses; each call site must be classified. Do not implement a generic arbitrary-address jump on CX16 as a substitute for understanding the target routine.
 - The exact argument/return contracts for `@M`, `@I`, `@K`, `@G`, `@D`, `@F` and `@L` need a call-site-by-call-site pass before the compatibility implementation is frozen.
 - The source comments identify `src/interface.asm` as a disassembly with reconstructed labels/comments. Confirm behavior against the assembled C64 image and existing VICE regression suite whenever interpretation is uncertain.
 
-## Recommended implementation sequence
+## Remaining port work
 
-1. **Freeze the contract:** complete the PEEK/POKE/SYS/@-command inventory and add tests for BASIC-visible behavior.
-2. **Create CX16 platform modules:** screen/terminal, keyboard, clock/timer, storage, serial and memory/buffer services.
-3. **Implement the Apollo compatibility API:** named replacements for the SYS table, shared state and @ commands.
-4. **Port the application incrementally:** start with boot, login/local caller flow, then menus and message bases, followed by sysop and file areas.
-5. **Port Punter last as a transport-backed protocol:** preserve the protocol and validate against loopback/modem tests.
-6. **Keep the C64 build green:** the classic D64 build and VICE suites remain regression references while CX16 targets are added.
+1. Complete RTC/date/time handling and the original baud-rate workflow.
+2. Port public-message autoreply and the remaining credit/accounting rules.
+3. Port remaining menu commands and overlay/door loading where present in the original source.
+4. Run the full BBS in the Commander X16 emulator with the prepared Apollo disk data; verify caller login, message bases, private mail, Punter transfers, and SysOp operations.
+5. Keep the original C64 source and D64/VICE regression path unchanged.
 
-No C64 source has been modified by this discovery pass.
+The CX16 work has been kept in existing source files; no new BBS source modules were added.
 
 
 ## BASIC hardware-address inventory
