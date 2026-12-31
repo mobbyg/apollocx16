@@ -1,0 +1,19 @@
+name: Commander X16 foundation
+
+on:
+  push:
+    branches: [working]
+  pull_request:
+    branches: [working]
+
+jobs:
+  cx16-foundation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install 64tass
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y 64tass
+      - name: Assemble CX16 modules and run contract tests
+        run: make TASS=64tass cx16-test
