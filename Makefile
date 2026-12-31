@@ -17,10 +17,8 @@ all:
 # A local, pinned toolchain. Set TASS=64tass to use an existing installation.
 ifeq ($(TASS),$(TASS_DIR)/64tass)
 all: $(TASS_DIR)/64tass
-cx16-serial cx16-gateway cx16-state cx16-data:
-	mkdir -p build
-	"$(TASS)" -q -Wall -Werror --labels=build/cx16-data.lbl -o build/cx16-data.bin cx16/data_bank.asm
-	"$(TASS)" -q --cbm-prg -Wall -Werror -o build/cx16-data.prg cx16/data_bank.asm
+cx16-serial cx16-gateway cx16-state cx16-data: $(TASS_DIR)/64tass
+endif
 
 $(TASS_DIR)/64tass:
 	mkdir -p .tools
@@ -74,13 +72,12 @@ cx16-state:
 	"$(TASS)" -q -Wall -Werror --labels=build/cx16-state.lbl -o build/cx16-state.bin cx16/apollo_state.asm
 	"$(TASS)" -q --cbm-prg -Wall -Werror -o build/cx16-state.prg cx16/apollo_state.asm
 
+cx16-serial:
+	mkdir -p build
+	"$(TASS)" -q -Wall -Werror --labels=build/cx16-serial.lbl -o build/cx16-serial.bin cx16/serial_uart.asm
+	"$(TASS)" -q --cbm-prg -Wall -Werror -o build/cx16-serial.prg cx16/serial_uart.asm
+
 cx16-data:
 	mkdir -p build
 	"$(TASS)" -q -Wall -Werror --labels=build/cx16-data.lbl -o build/cx16-data.bin cx16/data_bank.asm
 	"$(TASS)" -q --cbm-prg -Wall -Werror -o build/cx16-data.prg cx16/data_bank.asm
-
-cx16-serial:
-	mkdir -p build
-	"$(TASS)" -q -Wall -Werror --labels=build/cx16-serial.lbl -o build/cx16-serial.bin cx16/serial_uart.asm
-
-	"$(TASS)" -q --cbm-prg -Wall -Werror -o build/cx16-serial.prg cx16/serial_uart.asm
