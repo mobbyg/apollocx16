@@ -89,8 +89,8 @@ cx16-punter:
 
 cx16-interface:
 	mkdir -p build
-	"$(TASS)" -q -Wall -Werror --labels=build/cx16-interface.lbl -o build/cx16-interface.bin cx16/interface_bank.asm
-	"$(TASS)" -q --cbm-prg -Wall -Werror -o build/cx16-interface.prg cx16/interface_bank.asm
+	"$(TASS)" -q -D APOLLO_CX16=1 -Wall -Werror --labels=build/cx16-interface.lbl -o build/cx16-interface.bin src/interface.asm
+	"$(TASS)" -q -D APOLLO_CX16=1 --cbm-prg -Wall -Werror -o build/cx16-interface.prg src/interface.asm
 
 # A single self-contained PRG embeds and installs every module before launch.
 cx16-boot: cx16-core
