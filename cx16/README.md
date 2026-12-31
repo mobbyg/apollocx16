@@ -23,13 +23,13 @@ The CX16 interface bank now contains the native terminal I/O path and a read-onl
 
 ## Apollo BBS runtime port status
 
-The CX16 installer now enters the original Apollo session and dispatches the configured main menu. It handles caller login, new-account creation, account display, logoff, terminal-mode selection, feedback, user zap, text/help files, file-area selection, catalog browsing/insertion, uploads and downloads through the existing Punter bank, and the SysOp menu.
+The CX16 installer now enters the original Apollo session, initializes UART1, answers modem RING with the original AT X1A command, recognizes CONNECT results, and dispatches the configured main menu. It handles caller login, new-account creation with original empty-slot ID reuse and phone/blacklist checks, account display, logoff, carrier-loss cleanup, terminal-mode selection, feedback, user zap, text/help files, file-area selection, catalog browsing/insertion/scratch, uploads and downloads through the existing Punter bank, and the SysOp menu.
 
 The message-base path loads the original `+MESSAGE BASE` image into bank 3 and retains its original format. The CX16 interface supports base selection, unread-message traversal, insertion of newly posted message IDs, and deletion of message IDs. `INSTALL.BASL` reads and posts the original `+MSG<number>` files, persists index changes through a staged `+MESSAGE BASE.NEW` replacement, and supports message reread, private reply, and author/SysOp deletion. Private mail supports send, scan, read, autoreply, delete, and renumbering. Feedback is appended to `+FEEDBACK`.
 
 Account records remain the original 18-field, CR-delimited `+USERLOG` records. Account updates use a sequential rewrite to `+USERLOG.NEW` with backup/rename rollback. Caller history and the four-field `+HOLD` record are updated on logoff. Configured device and partition values are used for the message base, system files, and file areas.
 
-The SysOp menu includes the original user-record editor, user zap, feedback and system-log review/clear, file creation/read, DOS commands, and system-disk Punter transfer entry points. Some original commands are still not ported: RTC/date and time handling, public-message autoreply, credit accounting, scratch/catalog maintenance, the complete baud-rate workflow, overlays, and remaining menu commands.
+The SysOp menu includes the original user-record editor, user zap, feedback and system-log review/clear, file creation/read, DOS commands, and system-disk Punter upload/download. Some original commands are still not ported: RTC/date and time handling, public-message autoreply, credit accounting, the complete baud-rate workflow, overlays, and remaining menu commands.
 
 CI assembles the CX16 modules and checks source contracts. The Punter paths, disk-format writes, terminal behavior, and full BBS session still require runtime testing in the Commander X16 emulator with the prepared Apollo data set.
 ## SysOp configuration port
