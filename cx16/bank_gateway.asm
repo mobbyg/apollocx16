@@ -95,4 +95,26 @@ apollo_call_punter:
         lda #APOLLO_PUNTER_BANK
         jmp apollo_bank_call
 
+* = APOLLO_DATA_TO_STAGE_API
+
+; Copy one page (or STATE_DATA_LENGTH bytes) from bank 3 to $0680.
+; A length of zero means 256 bytes.
+apollo_data_to_stage_api:
+        lda #$03
+        sta STATE_DATA_COMMAND
+        lda #APOLLO_DATA_BANK
+        jsr apollo_bank_call
+        rts
+
+* = APOLLO_DATA_FROM_STAGE_API
+
+; Copy $0680 to bank 3. Pointer must be page aligned.
+; A length of zero means 256 bytes.
+apollo_data_from_stage_api:
+        lda #$04
+        sta STATE_DATA_COMMAND
+        lda #APOLLO_DATA_BANK
+        jsr apollo_bank_call
+        rts
+
 .cerror * > APOLLO_GATEWAY_END, "Apollo gateway and API stubs exceed $0400-$04FF"
