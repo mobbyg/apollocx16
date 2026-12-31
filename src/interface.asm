@@ -57,8 +57,12 @@ apollo_dispatch_09:
         jmp apollo_message_select
 apollo_dispatch_10:
         cmp #$0a
-        bne apollo_dispatch_invalid
+        bne apollo_dispatch_11
         jmp apollo_message_next
+apollo_dispatch_11:
+        cmp #$0b
+        bne apollo_dispatch_invalid
+        jmp apollo_message_post
 apollo_dispatch_invalid:
         lda #$ff
         sta STATE_INTERFACE_RESULT
@@ -363,6 +367,154 @@ apollo_msg_found:
         sta STATE_MSG_RESULT
         sta STATE_INTERFACE_RESULT
         clc
+        rts
+
+; Insert a new message ID at the selected base's four-FF terminator.
+; STATE_MSG_ID contains the new message number and STATE_MSG_INDEX_LENGTH
+; contains the exact byte length of the original +MESSAGE BASE file.
+apollo_message_post:
+        jsr apollo_message_select
+        bcs apollo_msg_post_error
+        stz STATE_MSG_TEMP
+apollo_msg_post_find_end:
+        jsr apollo_msg_read_byte
+        bcs apollo_msg_post_error
+        cmp #$ff
+        bne apollo_msg_post_reset_count
+        inc STATE_MSG_TEMP
+        lda STATE_MSG_TEMP
+        cmp #$04
+        bne apollo_msg_post_find_end
+        bra apollo_msg_post_marker_found
+apollo_msg_post_reset_count:
+        stz STATE_MSG_TEMP
+        bra apollo_msg_post_find_end
+
+apollo_msg_post_marker_found:
+        ; The pointer is just after the four-FF terminator.
+        sec
+        lda STATE_MSG_POINTER
+        sbc #$04
+        sta STATE_MSG_INSERT_POINTER
+        lda STATE_MSG_POINTER+1
+        sbc #$00
+        sta STATE_MSG_INSERT_POINTER+1
+
+        ; Four bytes must fit in the fixed 1KB message-index region.
+        lda STATE_MSG_INDEX_LENGTH+1
+        cmp #$03
+        bcc apollo_msg_post_length_ok
+        bne apollo_msg_post_error
+        lda STATE_MSG_INDEX_LENGTH
+        cmp #$fd
+        bcs apollo_msg_post_error
+apollo_msg_post_length_ok:
+        ; Start at the last occupied byte and shift the tail four bytes up.
+        sec
+        lda STATE_MSG_INDEX_LENGTH
+        sbc #$01
+        sta STATE_MSG_POINTER
+        lda STATE_MSG_INDEX_LENGTH+1
+        sbc #$00
+        clc
+        adc #$a1
+        sta STATE_MSG_POINTER+1
+
+apollo_msg_post_shift_loop:
+        lda STATE_MSG_POINTER+1
+        cmp STATE_MSG_INSERT_POINTER+1
+        bcc apollo_msg_post_write_entry
+        bne apollo_msg_post_shift_byte
+        lda STATE_MSG_POINTER
+        cmp STATE_MSG_INSERT_POINTER
+        bcc apollo_msg_post_write_entry
+apollo_msg_post_shift_byte:
+        jsr apollo_msg_read_byte
+        bcs apollo_msg_post_error
+        sta STATE_MSG_BYTE_TEMP
+        ; Restore the source pointer, then write this byte at source + 4.
+        sec
+        lda STATE_MSG_POINTER
+        sbc #$01
+        sta STATE_MSG_POINTER
+        lda STATE_MSG_POINTER+1
+        sbc #$00
+        sta STATE_MSG_POINTER+1
+        clc
+        lda STATE_MSG_POINTER
+        adc #$04
+        sta STATE_DATA_POINTER
+        lda STATE_MSG_POINTER+1
+        adc #$00
+        sta STATE_DATA_POINTER+1
+        lda STATE_MSG_BYTE_TEMP
+        sta STATE_DATA_VALUE
+        jsr APOLLO_DATA_WRITE_API_ADDR
+        ; Move to the preceding source byte.
+        sec
+        lda STATE_MSG_POINTER
+        sbc #$01
+        sta STATE_MSG_POINTER
+        lda STATE_MSG_POINTER+1
+        sbc #$00
+        sta STATE_MSG_POINTER+1
+        bra apollo_msg_post_shift_loop
+
+apollo_msg_post_write_entry:
+        lda STATE_MSG_INSERT_POINTER
+        sta STATE_MSG_POINTER
+        lda STATE_MSG_INSERT_POINTER+1
+        sta STATE_MSG_POINTER+1
+        lda #$ff
+        sta STATE_MSG_BYTE_TEMP
+        jsr apollo_msg_write_byte
+        inc STATE_MSG_POINTER
+        bne apollo_msg_post_write_second_marker
+        inc STATE_MSG_POINTER+1
+apollo_msg_post_write_second_marker:
+        jsr apollo_msg_write_byte
+        inc STATE_MSG_POINTER
+        bne apollo_msg_post_write_id_low
+        inc STATE_MSG_POINTER+1
+apollo_msg_post_write_id_low:
+        lda STATE_MSG_ID
+        sta STATE_MSG_BYTE_TEMP
+        jsr apollo_msg_write_byte
+        inc STATE_MSG_POINTER
+        bne apollo_msg_post_write_id_high
+        inc STATE_MSG_POINTER+1
+apollo_msg_post_write_id_high:
+        lda STATE_MSG_ID+1
+        sta STATE_MSG_BYTE_TEMP
+        jsr apollo_msg_write_byte
+        clc
+        lda STATE_MSG_INDEX_LENGTH
+        adc #$04
+        sta STATE_MSG_INDEX_LENGTH
+        lda STATE_MSG_INDEX_LENGTH+1
+        adc #$00
+        sta STATE_MSG_INDEX_LENGTH+1
+        lda #$01
+        sta STATE_MSG_RESULT
+        sta STATE_INTERFACE_RESULT
+        clc
+        rts
+
+apollo_msg_post_error:
+        stz STATE_MSG_RESULT
+        lda #$ff
+        sta STATE_INTERFACE_RESULT
+        sec
+        rts
+
+apollo_msg_write_byte:
+        lda STATE_MSG_POINTER
+        sta STATE_DATA_POINTER
+        lda STATE_MSG_POINTER+1
+        sta STATE_DATA_POINTER+1
+        lda STATE_MSG_BYTE_TEMP
+        sta STATE_DATA_VALUE
+        jsr APOLLO_DATA_WRITE_API_ADDR
         rts
 
 ; Reset to the first base name. The 18-byte file header is followed by
