@@ -41,6 +41,7 @@ state_file_type:           .byte 0
 state_interface_option:    .byte 0
 state_baud_divisor:        .word 0
 state_status_baud:         .byte 0
+        .fill STATE_STATUS_NAME - *, 0
 state_status_name:         .fill 16, 0
 
         .fill STATE_DATA_COMMAND - *, 0
