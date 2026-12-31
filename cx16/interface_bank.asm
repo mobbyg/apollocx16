@@ -79,10 +79,10 @@ apollo_interface_init:
 ; Apollo my_chrout equivalent: local display plus caller output, honoring
 ; REMOTE_ONLY and ADD_LF. Terminal translation is applied to both channels.
 apollo_interface_output:
+        ; The local screen receives Apollo's native character. Only the
+        ; modem path applies the PETSCII-to-ASCII terminal conversion.
         lda STATE_INTERFACE_CHAR
-        jsr apollo_translate_output
         sta apollo_char_temp
-
         lda STATE_REMOTE_ONLY
         bne apollo_output_remote
         lda apollo_char_temp
@@ -94,6 +94,7 @@ apollo_output_remote:
         jmp apollo_output_done
 apollo_modem_output_send:
         lda apollo_char_temp
+        jsr apollo_translate_output
         jsr SERIAL_PUT
         cmp #$0d
         bne apollo_output_done
