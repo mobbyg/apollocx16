@@ -144,9 +144,7 @@ The CX16 branch of `src/interface.asm` provides the message-index operations thr
 | 11 | Insert a posted message ID | `STATE_MSG_ID`, `STATE_MSG_INDEX_LENGTH` | Inserts the original four-byte FF/ID entry and increments the index length |
 | 12 | Delete a message ID | `STATE_MSG_ID`, `STATE_MSG_INDEX_LENGTH` | Removes the matching ID, compacts the remaining index, and decrements the index length |
 
-The message index remains in the original 1 KB allocation in data bank 3 at `$A100-$A4FF`; its header occupies the first 18 bytes and the first base starts at `$A112`. The port follows Apollo's two-byte and four-byte FF delimiters and reads through the existing bounded data-bank API. Reads stop at the end of the original index allocation rather than continuing into the adjacent buffers.
-
-The index remains in the original 1 KB allocation in data bank 3 at `$A100-$A4FF`; its header occupies the first 18 bytes and the first base starts at `$A112`. The port preserves Apollo's two-byte and four-byte FF delimiters and reads/writes through the bounded data-bank API. The API is connected to BASIC posting, reading, and deletion routines. CI verifies assembly and source contracts; the API still needs an emulator test against an actual Apollo message-base file before being treated as runtime-verified.
+The message index remains in the original 1 KB allocation in data bank 3 at `$A100-$A4FF`; its header occupies the first 18 bytes and the first base starts at `$A112`. The port preserves Apollo's two-byte and four-byte FF delimiters and reads/writes through the bounded data-bank API. The API is connected to BASIC posting, reading, and deletion routines. CI verifies assembly and source contracts; the API still needs an emulator test against an actual Apollo message-base file before being treated as runtime-verified.
 
 ## Punter boundary
 
