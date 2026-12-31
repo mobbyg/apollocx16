@@ -21,11 +21,17 @@ SERIAL_PUT      = APOLLO_PLATFORM + 12
 apollo_interface_entry:
         lda STATE_INTERFACE_COMMAND
         cmp #$01
-        beq apollo_interface_init
+        bne apollo_dispatch_02
+        jmp apollo_interface_init
+apollo_dispatch_02:
         cmp #$02
-        beq apollo_interface_output
+        bne apollo_dispatch_03
+        jmp apollo_interface_output
+apollo_dispatch_03:
         cmp #$03
-        beq apollo_interface_try_input
+        bne apollo_dispatch_04
+        jmp apollo_interface_try_input
+apollo_dispatch_04:
         cmp #$04
         bne apollo_dispatch_05
         jmp apollo_interface_get_input
