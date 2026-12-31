@@ -1,0 +1,60 @@
+from pathlib import Path
+import re
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class CX16MemoryContractTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.memory = (ROOT / "cx16/memory.inc").read_text()
+        cls.gateway = (ROOT / "cx16/bank_gateway.asm").read_text()
+        cls.state = (ROOT / "cx16/apollo_state.asm").read_text()
+        cls.data = (ROOT / "cx16/data_bank.asm").read_text()
+        cls.serial = (ROOT / "cx16/serial_uart.asm").read_text()
+        cls.installer = (ROOT / "cx16/INSTALL.BASL").read_text()
+        cls.makefile = (ROOT / "Makefile").read_text()
+
+    def test_x16_basic_start_is_not_relocated(self):
+        self.assertRegex(self.memory, r"APOLLO_BASIC_START\s*=\s*\$0801")
+        self.assertNotRegex(self.memory, r"APOLLO_BASIC_START\s*=\s*\$0F01")
+        self.assertIn('BLOAD "CX16-GATEWAY.BIN",8,0,$0400', self.installer)
+
+    def test_fixed_ram_regions_do_not_overlap(self):
+        expected = {
+            "APOLLO_GATEWAY": "$0400",
+            "APOLLO_STATE": "$0500",
+            "APOLLO_PLATFORM": "$0600",
+            "APOLLO_PLATFORM_END": "$0680",
+            "APOLLO_DATA_STAGE": "$0680",
+            "APOLLO_DATA_STAGE_END": "$0800",
+        }
+        for name, value in expected.items():
+            self.assertRegex(self.memory, rf"{name}\s*=\s*{re.escape(value)}")
+
+    def test_bank_gateway_has_guard_and_restores_bank(self):
+        self.assertIn("cmp #$00", self.gateway)
+        self.assertIn("cpx #APOLLO_MAX_BANK_DEPTH", self.gateway)
+        self.assertIn("sta X16_RAM_BANK", self.gateway)
+        self.assertIn("lda STATE_BANK_SAVED,x", self.gateway)
+        self.assertIn("plp", self.gateway)
+        self.assertIn("apollo_data_read_api:", self.gateway)
+        self.assertIn("apollo_data_write_api:", self.gateway)
+
+    def test_data_bank_bounds_and_layout(self):
+        self.assertIn("cmp #$A1", self.data)
+        self.assertIn("cmp #$A8", self.data)
+        self.assertIn(".fill $0400, 0", self.data)
+        self.assertEqual(self.data.count(".fill $0100, 0"), 3)
+        self.assertIn("apollo_data_end != APOLLO_DATA_END", self.data)
+
+    def test_uart_stays_inside_platform_slot(self):
+        self.assertIn("* = APOLLO_PLATFORM", self.serial)
+        self.assertIn(".cerror * > APOLLO_PLATFORM_END", self.serial)
+
+    def test_core_build_includes_raw_bank_images(self):
+        self.assertIn("cx16-core: cx16-gateway cx16-state cx16-serial cx16-data", self.makefile)
+        for name in ("gateway", "state", "serial", "data"):
+            self.assertIn(f"build/cx16-{name}.bin", self.makefile)
