@@ -153,7 +153,7 @@ class CX16MemoryContractTests(unittest.TestCase):
         self.assertIn('INPUT#14,E,EM$,ET,ES$', bbs)
         self.assertNotIn('PRINT#14,"P"+CHR$(101)', bbs)
         self.assertNotIn('LOAD"+MESSAGE BASE', bbs)
-        self.assertIn('IF A$="G" THEN ID%=0:GOTO 1000', bbs)
+        self.assertIn('8022 IF A$="G" THEN ID%=0:GOTO 10000', bbs)
         self.assertIn('GOTO 8000', bbs)
         self.assertIn('120 GOTO 500', bbs)
         self.assertIn('550 T$="{clr}HOLD...":GOSUB 63800:GOSUB 63700:GOTO 700', bbs)
