@@ -35,7 +35,7 @@ Move Apollo state out of C64 KERNAL/BASIC workspace. Keep the fixed-RAM gateway 
 | $A000-$BFFF | 8 KB window into selected RAM bank | Proposed Apollo banked code/data window |
 | $C000-$FFFF | Banked system ROM/cartridge ROM/RAM window | Not a fixed-RAM destination; use documented KERNAL APIs |
 
-The X16 bank selector at zero-page $00 selects the visible 8 KB RAM bank at $A000-$BFFF; $01 selects the ROM/cartridge bank at $C000-$FFFF. RAM bank 0 is system-reserved; user banks begin at bank 1. The I/O range is not RAM. See the [official X16 memory-map reference](https://github.com/X16Community/x16-docs/blob/master/X16%20Reference%20-%2008%20-%20Memory%20Map.md).
+The current X16 BASIC ROM's zero-page declarations leave $22-$2A unused between temporary descriptors and TXTTAB; Apollo reserves $22-$23 as a transient indirect pointer for the bank 3 byte service. The X16 bank selector at zero-page $00 selects the visible 8 KB RAM bank at $A000-$BFFF; $01 selects the ROM/cartridge bank at $C000-$FFFF. RAM bank 0 is system-reserved; user banks begin at bank 1. The I/O range is not RAM. See the [official X16 memory-map reference](https://github.com/X16Community/x16-docs/blob/master/X16%20Reference%20-%2008%20-%20Memory%20Map.md).
 
 ## 3. Proposed Apollo CX16 allocation
 
@@ -45,12 +45,11 @@ The X16 bank selector at zero-page $00 selects the visible 8 KB RAM bank at $A00
 | --- | --- | --- |
 | $0400-$04FF | Resident Apollo jump table and bank-call gateway | 256 bytes. Must remain visible while switching RAM banks. SYS stubs and common bank-call/return logic live here. |
 | $0500-$05FF | Apollo shared state block | 256 bytes. Replaces scattered C64 state at $033C-$0362, Punter result at $0200 and other Apollo-owned bytes currently in OS workspace. |
-| $0600-$07FF | Resident platform code and scratch | 512 bytes. Put the small UART driver and fixed service stubs here. |
 | $0600-$067F | Resident UART1 driver | 128-byte fixed-RAM slot; assembly range assertion enforces the limit. |
 | $0680-$07FF | Fixed staging/scratch | 384 bytes available for bounded platform copies and transient data. |
 | $0801-$9EFF | Main BASIC program, variables and strings | Leave the X16 BASIC memory-bottom setting at its normal $0800 value. Measure tokenized size and free-space margin at the real $0801 start. |
 
-The resident gateway is implemented in cx16/bank_gateway.asm. A contains the target bank; the selected bank must expose its module entry at $A000. The gateway rejects bank zero, supports eight nested calls using fixed-state bookkeeping, restores the previous bank, and preserves A/X/Y and processor flags. IRQ handlers must remain fixed-RAM resident and must not call the gateway. Bank 3 now has a small read/write byte service for addresses $A100-$A7FF.
+The resident gateway is implemented in cx16/bank_gateway.asm. A contains the target bank; the selected bank must expose its module entry at $A000. The gateway rejects bank zero, supports eight nested calls using fixed-state bookkeeping, restores the previous bank, and preserves A/X/Y and processor flags. IRQ handlers must remain fixed-RAM resident and must not call the gateway. Bank 3 now has a small read/write byte service for addresses $A100-$A7FF. Fixed BASIC stubs are at $0480 (read) and $0490 (write); the data pointer is at $0541-$0542 and the value/result at $0543. The read/write stubs are intended for BASIC SYS calls after the fixed modules and bank 3 image are loaded.
 
 ### Banked RAM
 
@@ -257,10 +256,10 @@ The gateway and data-bank entry are implemented; runtime bank-switch and nested-
 
 1. Measure tokenized CX16 BASIC size and variable/string high-water mark with the main program loaded at $0801; verify the SysOp overlay fits and preserves variables.
 2. Assemble relocated interface and Punter modules; record exact start/end addresses and sizes. Interface must fit one 8 KB bank; Punter plus workspace/packet pages must fit its bank.
-3. Runtime-test bank 3 data reads/writes and the fixed staging area; confirm BASIC LOAD/RUN does not overwrite Apollo fixed-RAM modules.
+3. Runtime-test bank 3 data reads/writes with cx16/TEST-DATA.BASL; confirm the gateway restores the prior RAM bank and BASIC LOAD/RUN does not overwrite Apollo fixed-RAM modules.
 4. Confirm X16 KERNAL/DOS API entry points and bank-switch conventions for the emulator ROM revision.
 5. Replace every C64 BASIC ROM/KERNAL call, including keyword table $A09E, CHRGET/FRMEVL/SCAN NEXT, IRQ, screen hooks, disk channels and RS-232.
 6. Confirm UART1 register map and clock/divisor behavior; keep it behind the serial service.
 7. Audit computed PEEK/POKE expressions and every assembly absolute operand after source migration.
 
-The hardware-owned X16 ranges above are authoritative. The fixed-RAM gateway, state block, UART slot, and bank 3 data layout now have assembler definitions. Interface/Punter relocation and all runtime checks remain incomplete.
+The hardware-owned X16 ranges above are authoritative. The X16 ROM source confirms MEMBOT defaults to $0800 and BASIC initializes TXTTAB from MEMBOT. See [X16 ROM memory driver](https://github.com/X16Community/x16-rom/blob/master/kernal/drivers/x16/memory.s) and [BASIC initialization](https://github.com/X16Community/x16-rom/blob/master/basic/init.s). The fixed-RAM gateway, state block, UART slot, and bank 3 data layout now have assembler definitions. Interface/Punter relocation and all runtime checks remain incomplete.
