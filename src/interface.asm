@@ -261,6 +261,7 @@ apollo_translate_input_done:
 ; are preserved in bank 3 at $A100-$A4FF.
 apollo_message_reset:
         jsr apollo_msg_reset
+        bcs apollo_msg_bad_base
         lda #$01
         sta STATE_MSG_RESULT
         stz STATE_INTERFACE_RESULT
@@ -269,6 +270,7 @@ apollo_message_reset:
 
 apollo_message_select:
         jsr apollo_msg_reset
+        bcs apollo_msg_bad_base
         lda STATE_MSG_BASE_INDEX
         beq apollo_msg_bad_base
         cmp STATE_MSG_BASE_COUNT
@@ -366,14 +368,17 @@ apollo_msg_reset:
         sta STATE_MSG_POINTER+1
 apollo_msg_seek_pair:
         jsr apollo_msg_read_byte
-        bcs apollo_msg_bad_base
+        bcs apollo_msg_reset_error
         cmp #$ff
         bne apollo_msg_seek_pair
         jsr apollo_msg_read_byte
-        bcs apollo_msg_bad_base
+        bcs apollo_msg_reset_error
         cmp #$ff
         bne apollo_msg_seek_pair
         clc
+        rts
+apollo_msg_reset_error:
+        sec
         rts
 
 ; Skip the four-FF delimiter between message-base records.
