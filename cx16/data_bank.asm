@@ -23,7 +23,9 @@ lbl_apollo_data_entry:
 
 apollo_data_read:
         jsr apollo_data_prepare
-        bcs apollo_data_error
+        bcc apollo_data_read_ready
+        jmp apollo_data_error
+apollo_data_read_ready:
         ldy #$00
         lda (APOLLO_ZP_PTR),y
         pha
@@ -34,7 +36,9 @@ apollo_data_read:
 
 apollo_data_write:
         jsr apollo_data_prepare
-        bcs apollo_data_error
+        bcc apollo_data_write_ready
+        jmp apollo_data_error
+apollo_data_write_ready:
         ldy #$00
         lda STATE_DATA_VALUE
         sta (APOLLO_ZP_PTR),y
@@ -46,7 +50,9 @@ apollo_data_write:
 ; Copy bank 3 data to the fixed 256-byte staging page at $0680.
 apollo_data_to_stage:
         jsr apollo_data_prepare_page
-        bcs apollo_data_error
+        bcc apollo_data_to_stage_ready
+        jmp apollo_data_error
+apollo_data_to_stage_ready:
         ldy #$00
 apollo_data_to_stage_loop:
         lda (APOLLO_ZP_PTR),y
@@ -62,7 +68,9 @@ apollo_data_to_stage_loop:
 ; Copy the fixed staging page at $0680 into bank 3.
 apollo_data_from_stage:
         jsr apollo_data_prepare_page
-        bcs apollo_data_error
+        bcc apollo_data_from_stage_ready
+        jmp apollo_data_error
+apollo_data_from_stage_ready:
         ldy #$00
 apollo_data_from_stage_loop:
         lda (APOLLO_ZP_STAGE_PTR),y
