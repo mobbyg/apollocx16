@@ -99,6 +99,26 @@ class CX16MemoryContractTests(unittest.TestCase):
         self.assertIn("jsr X16_GETIN", self.interface)
         self.assertNotIn("APOLLO CX16 UART CONSOLE", self.interface)
 
+    def test_apollo_message_index_read_port(self):
+        self.assertIn("STATE_MSG_COMMAND     = APOLLO_STATE + $63", self.memory)
+        self.assertIn("STATE_MSG_POINTER     = APOLLO_STATE + $64", self.memory)
+        self.assertIn("STATE_MSG_BASE_COUNT  = APOLLO_STATE + $6C", self.memory)
+        self.assertIn("STATE_MSG_NAME_BUFFER = APOLLO_STATE + $70", self.memory)
+        self.assertIn("cmp #$08", self.interface)
+        self.assertIn("jmp apollo_message_reset", self.interface)
+        self.assertIn("jmp apollo_message_select", self.interface)
+        self.assertIn("jmp apollo_message_next", self.interface)
+        self.assertIn("lda #$12", self.interface)
+        self.assertIn("lda #$a1", self.interface)
+        self.assertIn("jsr APOLLO_DATA_READ_API_ADDR", self.interface)
+        self.assertIn("jsr apollo_msg_skip_four", self.interface)
+        self.assertIn("STATE_MSG_BASE_COUNT", self.interface)
+        self.assertIn("STATE_MSG_NAME_BUFFER,x", self.interface)
+        self.assertIn("cmp STATE_FIRST_NEW+1", self.interface)
+        self.assertIn("cmp STATE_FIRST_NEW", self.interface)
+        self.assertIn("lda #$32", self.interface)
+        self.assertIn("cmp #$a5", self.interface)
+
     def test_boot_prg_embeds_and_installs_all_modules(self):
         for name in ("gateway", "state", "serial", "interface", "punter", "data"):
             self.assertIn(f"../build/cx16-{name}.bin", self.boot)
