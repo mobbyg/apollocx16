@@ -40,7 +40,7 @@ class CX16MemoryContractTests(unittest.TestCase):
         self.assertIn("sta X16_RAM_BANK", self.gateway)
         self.assertIn("lda STATE_BANK_SAVED,x", self.gateway)
         self.assertIn("plp", self.gateway)
-        self.assertIn('.include "cx16/memory.inc"', self.gateway)
+        self.assertIn('.include "memory.inc"', self.gateway)
         self.assertIn("apollo_data_read_api:", self.gateway)
         self.assertIn("apollo_data_write_api:", self.gateway)
         self.assertIn("apollo_data_to_stage_api:", self.gateway)
@@ -55,7 +55,7 @@ class CX16MemoryContractTests(unittest.TestCase):
         self.assertIn("apollo_data_to_stage_loop:", self.data)
         self.assertIn("apollo_data_from_stage_loop:", self.data)
         self.assertIn("STATE_DATA_ZP_SAVE", self.memory)
-        self.assertIn("state_data_zp_save:", self.state)
+        self.assertIn("lbl_state_data_zp_save:", self.state)
         self.assertIn(".fill STATE_STATUS_NAME - *, 0", self.state)
         self.assertIn("cmp #$A7", self.data)
 
