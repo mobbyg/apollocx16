@@ -21,7 +21,7 @@ clrchn             = $ffcc
 chrin              = $ffcf
 chrout             = $ffd2
 
-.if APOLLO_CX16
+.if APOLLO_CX16 != 0
         .include "../cx16/memory.inc"
 status             = $aa1f
 result             = STATE_PUNTER_RESULT
@@ -111,7 +111,7 @@ select_command:
         sta selector
         tsx
         stx saved_sp
-.if APOLLO_CX16
+.if APOLLO_CX16 != 0
         ; Channel I/O entry points live in KERNAL ROM bank zero.
         lda X16_ROM_BANK
         sta saved_rom_bank
@@ -226,7 +226,7 @@ code_done:
 
 ; Read the KERNAL RS-232 ring directly. Status 2 means no byte yet.
 get_byte:
-.if APOLLO_CX16
+.if APOLLO_CX16 != 0
         ; UART1 is polled directly; no C64 KERNAL RS-232 ring is involved.
         tya
         pha
@@ -281,7 +281,7 @@ restore_device:
 
 ; Send three bytes from the code table, starting at Y.
 send_code:
-.if APOLLO_CX16
+.if APOLLO_CX16 != 0
         ldx #$00
 send_code_byte:
         lda codes,y
@@ -346,7 +346,7 @@ read_data:
         cmp #$08
         beq request_block
 block_done:
-.if APOLLO_CX16
+.if APOLLO_CX16 != 0
         lda saved_rom_bank
         sta X16_ROM_BANK
 .endif
@@ -433,7 +433,7 @@ resend:
         lda (buffer_ptr),y
         sta count
         jsr other_buffer
-.if APOLLO_CX16
+.if APOLLO_CX16 != 0
         ldy #$00
 send_byte:
         lda (buffer_ptr),y
@@ -917,7 +917,7 @@ progress_done:
         rts
 
 init_serial:
-.if APOLLO_CX16
+.if APOLLO_CX16 != 0
         jsr SERIAL_INIT_API
         rts
 .else
@@ -933,7 +933,7 @@ init_serial:
 ; Abort on carrier loss, a 30-second timeout or shift_flags = 2. Unwind
 ; the nested JSRs so the final RTS returns directly to the caller.
 check_abort:
-.if APOLLO_CX16
+.if APOLLO_CX16 != 0
         lda carrier
         beq unwind
         lda STATE_ABORT_FLAG
@@ -961,7 +961,7 @@ done:
 
 reset_timer:
         lda #$00
-.if APOLLO_CX16
+.if APOLLO_CX16 != 0
         sta idle_count
         sta idle_count+1
 .else
