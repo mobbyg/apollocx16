@@ -38,7 +38,7 @@ APOLLO_PUNTER_BANK    = $02
 ; A = target RAM bank (1..255), module entry is always $A000.
 ; Returns with A/X/Y and processor flags from the module unchanged.
 ; Carry set and A=$FF means invalid bank zero or nesting overflow.
-APOLLO_BANK_ENTRY    = APOLLO_RAM_WINDOW
+APOLLO_BANK_ENTRY    = X16_RAM_WINDOW
 APOLLO_MAX_BANK_DEPTH = 8
 
 ; Apollo shared-state offsets.
