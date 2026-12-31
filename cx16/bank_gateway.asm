@@ -18,7 +18,7 @@
 ; This avoids executing a return instruction from a bank that has just
 ; been switched out.
 
-.include "cx16/memory.inc"
+.include "memory.inc"
 
 * = APOLLO_GATEWAY
 
@@ -58,4 +58,41 @@ apollo_bank_call_error:
         sec
         rts
 
-.cerror * > APOLLO_GATEWAY_END, "Apollo bank gateway exceeds $0400-$04FF"
+.cerror * > APOLLO_DATA_READ_API, "Apollo bank gateway overlaps fixed API stubs"
+
+* = APOLLO_DATA_READ_API
+
+; BASIC-facing read API. POKE the absolute data pointer into STATE_DATA_POINTER,
+; then SYS APOLLO_DATA_READ_API. The result is stored in STATE_DATA_VALUE.
+apollo_data_read_api:
+        lda #$01
+        sta STATE_DATA_COMMAND
+        lda #APOLLO_DATA_BANK
+        jsr apollo_bank_call
+        sta STATE_DATA_VALUE
+        rts
+
+* = APOLLO_DATA_WRITE_API
+
+; BASIC-facing write API. POKE pointer and value into the shared state block,
+; then SYS APOLLO_DATA_WRITE_API.
+apollo_data_write_api:
+        lda #$02
+        sta STATE_DATA_COMMAND
+        lda #APOLLO_DATA_BANK
+        jsr apollo_bank_call
+        rts
+
+* = APOLLO_CALL_INTERFACE
+
+; Fixed BASIC/assembly entry stubs for the main modules.
+apollo_call_interface:
+        lda #APOLLO_INTERFACE_BANK
+        jmp apollo_bank_call
+
+* = APOLLO_CALL_PUNTER
+apollo_call_punter:
+        lda #APOLLO_PUNTER_BANK
+        jmp apollo_bank_call
+
+.cerror * > APOLLO_GATEWAY_END, "Apollo gateway and API stubs exceed $0400-$04FF"
