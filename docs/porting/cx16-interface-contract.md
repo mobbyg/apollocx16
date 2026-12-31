@@ -124,6 +124,21 @@ The current interface assembly depends on all of the following C64-specific faci
 
 The X16 has a different memory map, VERA display hardware, different KERNAL APIs and banked RAM/ROM windows. In particular, the C64 image at `$B000` lies in the X16 banked RAM window, while the C64 code assumes it can bank BASIC out through the 6510 processor port. This is a fundamental incompatibility, not a simple address adjustment.
 
+
+## Implemented CX16 message-index read API
+
+The CX16 branch of `src/interface.asm` now provides the first read-only part of Apollo's original message-index interface through the existing fixed call gateway at `SYS 1184`. Set `STATE_INTERFACE_COMMAND` and call the gateway:
+
+| Command | Purpose | Inputs | Results |
+| ---: | --- | --- | --- |
+| 8 | Reset message-index cursor to the first base | none | `STATE_MSG_POINTER` points after Apollo's initial two-byte FF separator |
+| 9 | Select a message base | `STATE_MSG_BASE_INDEX` (1-based), `STATE_MSG_BASE_COUNT` | NUL-terminated base name in `STATE_MSG_NAME_BUFFER`, length in `STATE_MSG_NAME_LENGTH`; cursor points to that base's message IDs |
+| 10 | Read the next unread message ID | `STATE_FIRST_NEW` (16-bit) | ID in `STATE_MSG_ID`; result 1 for an eligible message or 50 at the base terminator/end of index |
+
+The message index remains in the original 1 KB allocation in data bank 3 at `$A100-$A4FF`; its header occupies the first 18 bytes and the first base starts at `$A112`. The port follows Apollo's two-byte and four-byte FF delimiters and reads through the existing bounded data-bank API. Reads stop at the end of the original index allocation rather than continuing into the adjacent buffers.
+
+This is only the index-navigation foundation. Message body reading, display formatting, posting, autoreply, deletion, index insertion/compaction, and saving `+MESSAGE BASE` are not yet ported. The BASIC message menus are not yet wired to these commands. CI verifies assembly and source contracts; the API still needs an emulator test against an actual Apollo message-base file before being treated as runtime-verified.
+
 ## Punter boundary
 
 `src/punter.asm` contains the Punter protocol implementation but also owns C64-specific transport details: KERNAL RS-232 ring buffers, CIA idle timing, KERNAL channel/character calls and fixed packet buffers. Keep protocol concepts (packet framing, sequence/handshake behavior, checksums, retry policy, abort/carrier-loss outcomes) separate from:
