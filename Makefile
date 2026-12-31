@@ -17,7 +17,7 @@ all:
 # A local, pinned toolchain. Set TASS=64tass to use an existing installation.
 ifeq ($(TASS),$(TASS_DIR)/64tass)
 all: $(TASS_DIR)/64tass
-cx16-serial cx16-gateway cx16-state cx16-data cx16-interface cx16-boot: $(TASS_DIR)/64tass
+cx16-serial cx16-gateway cx16-state cx16-data cx16-punter cx16-interface cx16-boot: $(TASS_DIR)/64tass
 endif
 
 $(TASS_DIR)/64tass:
