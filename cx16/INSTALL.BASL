@@ -16,7 +16,7 @@
 500 T$="{clr}{red} {$b9}{$b9}{$b9}{$b9}{$b9}{$b9}{$b9}{$b9}{$b9}{$b9}{$b9}{$b9}{$b9}{$b9}{$b9}{$b9}{$b9}{$b9}{$b9}{$b9}{$b9}{$b9}{$b9}{$b9}{$b9}{$b9}{$b9}{$b9}{$b9}{$b9}{$b9}{$b9}{$b9}{$b9}{$b9}{$b9}{$b9}{lightgray} ":GOSUB 63800
 501 T$="  {orange}{$a2}{$a2}{$a2}{white}{$a2}{$bb}{orange}{$a2}{white}{$ac}{$a2}{$bb}{orange}{$a2}{$a2}{white}{$a2}{$bb}{orange}{$a2}{white}{$ac}{orange}{$a2}{$a2}{$a2}{white}{$ac}{orange}{$a2}{$a2}{$a2}{$a2}{white}{$a2}{$bb}{orange}":GOSUB 63800
 502 T$="{$a2}{$a2}{$a2}{$a2}{white}{$a2}{$bb}{orange}{$a2}{$a2}{white}{$ac}{$bb}{orange}{$a2}{$a2}{lightgray}   {yellow}{rvs}{$b8}{$b8}{white}{$a1}{off}{$a2}{rvs}{$be}{yellow}{$b8}{white}{$a1}{off}{$a2}{rvs}{$bf}{yellow}{$b8}":GOSUB 63800
-503 T$="{white}{$a1}{yellow}{$b8}{white}{$a1}{yellow}{$b8}{white}{$a1}{yellow}{$b8}{$b8}{$b8}{white}{$a1}{yellow}{$b8}{$b8}{$b8}{white}{$a1}{yellow}{$b8}{white}{$a1}{yellow}{$b8}{$b8}{$b8}{white}{$a1}{off}{$a2}{$bb}{yellow}{rvs}{$b8}{white}{off}":GOSUB 63800
+503 T$="{white}{$a1}{yellow}{$b8}{white}{$a1}{yellow}{$b8}{white}{$a1}{yellow}{$b8}{$b8}{$b8}{white}{$a1}{yellow}{$b8}{$b8}{$b8}{white}{$a1}{yellow}{$b8}":GOSUB 63800
 504 T$="{$ac}{rvs}{$bc}{$bc}{yellow}{$b8}{$b8}{lightgray}{off}   {green}{rvs}{$b7}{$b7}{white}{$a1}{green}{$b7}{white}{$a1}{green}{$b7}{white}{$a1}{green}{$b7}{$b7}{$b7}{white}{off}{$bc}{$a2}{rvs}{$bf}{green}{$b7}{white}{$a1}":GOSUB 63800
 505 T$="{off}{$a2}{$a2}{green}{rvs}{$b7}{white}{$a1}{off}{$a2}{$a2}{green}{rvs}{$b7}{white}{off}{$bc}{$a2}{rvs}{$bf}{green}{$b7}{$b7}{$b7}{white}{off}{$bc}{$a2}{rvs}{$bf}{green}{$b7}{$b7}{$b7}{white}{off}{$a1}{green}{rvs}{$b7}":GOSUB 63800
 506 T$="{$b7}{lightgray}{off}   {blue}{rvs}{$a3}{$a3}{$a3}{$a3}{$a3}{$a3}{$a3}{$a3}{$a3}{$a3}{$a3}{$a3}{$a3}{$a3}{$a3}{$a3}{$a3}{$a3}{$a3}{$a3}{$a3}{$a3}{$a3}{$a3}{$a3}{$a3}{$a3}{$a3}{$a3}{$a3}{$a3}{$a3}":GOSUB 63800
@@ -53,7 +53,7 @@
 891 T$="DO YOU WANT TO READ THE CATALOGS ALSO?":GOSUB 63800:GOSUB 63600:A$=K$:IFA$="Y"THEN900
 892 GOTO51000
 900 T$="{red}READING:+CATALOGS":GOSUB 63800
-905 IFD=0THENDIMC$(26,1),L$(26,7)
+905 REM CX16 ARRAYS ARE DIMENSIONED AT STARTUP
 910 D=1:CLOSE6:CLOSE5:CLOSE14:OPEN14,DV,15:OPEN6,DV,6,"+CATALOGS,S,R"
 915 INPUT#14,E:IFETHEN980
 920 IFD>26THEN980
