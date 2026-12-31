@@ -88,6 +88,8 @@ class CX16MemoryContractTests(unittest.TestCase):
     def test_interface_ports_apollo_terminal_io_to_uart1(self):
         self.assertIn("SERIAL_TRY_GET  = APOLLO_PLATFORM + 3", self.interface)
         self.assertIn("SERIAL_PUT      = APOLLO_PLATFORM + 12", self.interface)
+        self.assertIn('apollo_interface_modem_output:\\n        lda STATE_INTERFACE_CHAR\\n        jsr apollo_translate_output\\n        jsr SERIAL_PUT', self.interface)
+        self.assertNotIn('apollo_modem_output_send_only', self.interface)
         self.assertNotIn("APOLLO_PLATFORM + $2B", self.interface)
         self.assertIn("apollo_interface_term:", self.interface)
         self.assertIn("STATE_REMOTE_ONLY", self.interface)
@@ -219,6 +221,8 @@ class CX16MemoryContractTests(unittest.TestCase):
         self.assertIn('GOSUB8800', bbs)
         self.assertIn('GOSUB22450', bbs)
         self.assertIn('100 POKE 1376,1:SYS 1184', bbs)
+        self.assertIn('10040 IL%=8:PM=0:GOSUB63950', bbs)
+        self.assertIn('10045 IF A$="RING" THEN T$="AT X1A"+CHR$(13):GOSUB63850:GOTO10000', bbs)
         self.assertIn('960 CLOSE5:CLOSE6:CLOSE14:CT=D-1:GOTO 10000', bbs)
         self.assertIn('8140 IF ZG=3 THEN GOSUB12300:GOTO8000', bbs)
         self.assertIn('63690 T$="ATH0"+CHR$(13):GOSUB63850', bbs)
