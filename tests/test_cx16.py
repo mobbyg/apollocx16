@@ -14,8 +14,8 @@ class CX16MemoryContractTests(unittest.TestCase):
         cls.state = (ROOT / "cx16/apollo_state.asm").read_text()
         cls.data = (ROOT / "cx16/data_bank.asm").read_text()
         cls.serial = (ROOT / "cx16/serial_uart.asm").read_text()
-        cls.interface = cls.original_interface
         cls.original_interface = (ROOT / "src/interface.asm").read_text()
+        cls.interface = cls.original_interface
         cls.punter = (ROOT / "src/punter.asm").read_text()
         cls.boot = (ROOT / "cx16/boot.asm").read_text()
         cls.installer = (ROOT / "cx16/INSTALL.BASL").read_text()
