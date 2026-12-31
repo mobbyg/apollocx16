@@ -110,6 +110,8 @@ class CX16MemoryContractTests(unittest.TestCase):
         self.assertIn('63290 GOSUB63900:SU$=F$', bbs)
         self.assertIn('63300 T$=CHR$(13)+"MESSAGE #"+STR$(M%)', bbs)
         self.assertIn('63310 PG%=VAL(S$(0,14))', bbs)
+        self.assertIn('63311 WL%=40:IF S$(0,15)="Y" THEN WL%=80', bbs)
+        self.assertIn('63338 B$=B$+C$:IF LEN(B$)<WL% THEN 63330', bbs)
         self.assertIn('63261 X=0:FOR A=1 TO LEN(F$)', bbs)
         self.assertIn('63265 I%=X', bbs)
         self.assertIn('63600 POKE 1376,3:SYS 1184:IF PEEK(1315)=0 THEN 63600', bbs)
