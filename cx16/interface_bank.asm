@@ -189,7 +189,9 @@ apollo_interface_modem_output:
         jsr apollo_translate_output
         sta apollo_char_temp
         lda STATE_ONLINE
-        beq apollo_output_done
+        bne apollo_modem_output_send_only
+        jmp apollo_output_done
+apollo_modem_output_send_only:
         lda apollo_char_temp
         jsr SERIAL_PUT
         stz STATE_INTERFACE_RESULT
