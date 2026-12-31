@@ -58,10 +58,14 @@ The C64 buffer addresses are not safe fixed-RAM locations on the X16 because BAS
 | `$0D00-$0DFF` | `$A600-$A6FF` | Transmit buffer |
 | `$0E00-$0EFF` | `$A700-$A7FF` | Utility buffer |
 
-The bank 3 entry at `$A000` implements byte read and byte write commands. BASIC-facing fixed-RAM stubs:
+The bank 3 entry at `$A000` implements byte read/write and bounded page-copy commands. BASIC-facing fixed-RAM stubs:
 
 - `SYS 1152` (`$0480`): read the byte at the pointer in `$0541-$0542`; result is placed in `$0543`.
 - `SYS 1168` (`$0490`): write the byte in `$0543` to the pointer in `$0541-$0542`.
+- `SYS 1200` (`$04B0`): copy from the page-aligned bank 3 pointer to fixed staging memory `$0680`.
+- `SYS 1216` (`$04C0`): copy from fixed staging memory `$0680` to the page-aligned bank 3 pointer.
+
+For page copies, write the byte count to `$0545`; zero means 256 bytes. A page copy from `$A700` must specify a nonzero count so it cannot cross the end of the allocated data bank.
 
 Example: to write 85 to `$A100`, use `POKE 1345,0:POKE 1346,161:POKE 1347,85:SYS 1168`. To read it, use `SYS 1152` and then `PEEK(1347)`. `cx16/TEST-DATA.BASL` exercises this path and checks that the prior RAM bank is restored.
 
