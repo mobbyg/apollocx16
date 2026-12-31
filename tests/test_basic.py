@@ -13,6 +13,9 @@ class BasicTests(unittest.TestCase):
             b"\x00\x00",
         )
 
+    def test_default_load_address_is_x16_basic_start(self):
+        self.assertEqual(tokenize("10 END\\n")[:2], b"\\x01\\x08")
+
     def test_apollo_commands_and_petscii(self):
         prg = tokenize('10 @P"{clr}{shift-H}ELLO{newline}{$ff}";:@KA$')
         self.assertEqual(prg[6:-3], b'@P"\x93\xc8ELLO\x01\xff";:@KA$')
