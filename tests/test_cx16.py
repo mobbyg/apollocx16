@@ -101,7 +101,23 @@ class CX16MemoryContractTests(unittest.TestCase):
 
     def test_apollo_message_file_reader_port(self):
         bbs = self.installer
-        self.assertIn('63200 M$=STR$(M%):M$=RIGHT$(M$,LEN(M$)-1):F$="+MSG"+M        self.assertIn("STATE_MSG_POINTER     = APOLLO_STATE + $64", self.memory)
+        self.assertIn('63200 M$=STR$(M%):M$=RIGHT$(M$,LEN(M$)-1):F$="+MSG"+M$', bbs)
+        self.assertIn('DV$(2,1)+":"+F$+",S,R"', bbs)
+        self.assertIn('63230 GOSUB63900:NU$=F$', bbs)
+        self.assertIn('63240 GOSUB63900:MB$=F$', bbs)
+        self.assertIn('63250 GOSUB63900:NA$=F$', bbs)
+        self.assertIn('63261 I%=VAL(F$)', bbs)
+        self.assertIn('63290 GOSUB63900:SU$=F$', bbs)
+        self.assertIn('63300 T$=CHR$(13)+"MESSAGE #"+STR$(M%)', bbs)
+        self.assertIn('63310 PG%=VAL(S$(0,14))', bbs)
+        self.assertIn('63330 GET#5,C$:FE=ST:IF FE=64 THEN 63360', bbs)
+        self.assertIn('63332 IF C$<>CHR$(13) THEN 63338', bbs)
+        self.assertIn('63335 T$="-- MORE --":GOSUB63800:GOSUB63600', bbs)
+        self.assertIn('63380 OU=1', bbs)
+        self.assertNotIn('SYS49161', bbs)
+
+    def test_apollo_message_index_read_port(self):
+        self.assertIn("STATE_MSG_POINTER     = APOLLO_STATE + $64", self.memory)
         self.assertIn("STATE_MSG_BASE_COUNT  = APOLLO_STATE + $6C", self.memory)
         self.assertIn("STATE_MSG_NAME_BUFFER = APOLLO_STATE + $70", self.memory)
         self.assertIn("cmp #$08", self.interface)
