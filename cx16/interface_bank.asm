@@ -18,15 +18,15 @@
 
 .include "memory.inc"
 
-STATE_INTERFACE_COMMAND = APOLLO_STATE + $60
-STATE_INTERFACE_CHAR    = APOLLO_STATE + $61
-
 X16_CHROUT = $FFD2
 X16_GETIN  = $FFE4
+
+; Stable jump-table entries in the fixed-RAM UART driver.
 SERIAL_INIT     = APOLLO_PLATFORM
-SERIAL_TRY_GET  = APOLLO_PLATFORM + $2B
-SERIAL_GET      = APOLLO_PLATFORM + $32
-SERIAL_PUT      = APOLLO_PLATFORM + $3A
+SERIAL_TRY_GET  = APOLLO_PLATFORM + 3
+SERIAL_GET      = APOLLO_PLATFORM + 6
+SERIAL_TRY_PUT  = APOLLO_PLATFORM + 9
+SERIAL_PUT      = APOLLO_PLATFORM + 12
 
 * = APOLLO_BANK_ENTRY
 
@@ -40,6 +40,8 @@ apollo_interface_entry:
         beq apollo_interface_try_input
         cmp #$04
         beq apollo_interface_get_input
+        cmp #$05
+        beq apollo_interface_console
         lda #$FF
         sta STATE_INTERFACE_RESULT
         sec
@@ -89,5 +91,48 @@ apollo_interface_get_input:
         jsr X16_GETIN
         beq apollo_interface_get_input
         jmp apollo_interface_input_ready
+
+; Command 5: interactive UART console. Serial input is displayed locally;
+; local keyboard input is echoed and transmitted. ESC returns to BASIC.
+apollo_interface_console:
+        jsr SERIAL_INIT
+        ldx #$00
+apollo_interface_banner:
+        lda apollo_console_banner,x
+        beq apollo_interface_console_loop
+        phx
+        jsr X16_CHROUT
+        plx
+        inx
+        bne apollo_interface_banner
+
+apollo_interface_console_loop:
+        jsr SERIAL_TRY_GET
+        bcc apollo_interface_console_keyboard
+        jsr X16_CHROUT
+        jmp apollo_interface_console_loop
+
+apollo_interface_console_keyboard:
+        jsr X16_GETIN
+        beq apollo_interface_console_loop
+        cmp #$1B
+        beq apollo_interface_console_exit
+        pha
+        jsr X16_CHROUT
+        pla
+        jsr SERIAL_PUT
+        jmp apollo_interface_console_loop
+
+apollo_interface_console_exit:
+        lda #$00
+        sta STATE_INTERFACE_RESULT
+        clc
+        rts
+
+apollo_console_banner:
+        .text "APOLLO CX16 UART CONSOLE"
+        .byte 13
+        .text "9600 8N1 - PRESS ESC TO EXIT"
+        .byte 13, 0
 
 .cerror * > $C000, "Apollo CX16 interface exceeds RAM bank 1"

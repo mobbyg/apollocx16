@@ -39,6 +39,14 @@ UART_MCR_DTR_RTS_OUT2 = $0B
 
 * = APOLLO_PLATFORM
 
+; Stable fixed-RAM API jump table. Banked modules call these addresses;
+; implementation offsets may change without breaking callers.
+serial_init_api:       jmp serial_init
+serial_try_get_api:    jmp serial_try_get
+serial_get_api:        jmp serial_get
+serial_try_put_api:    jmp serial_try_put
+serial_put_api:        jmp serial_put
+
 ; Configure the UART for 9600 baud, 8N1, polling operation.
 serial_init:
         lda #$00

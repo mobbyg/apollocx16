@@ -5,7 +5,7 @@ TASS_DIR := .tools/64tass-$(TASS_VERSION)
 TASS ?= $(TASS_DIR)/64tass
 TASS_SHA256 := 293d07eee73e0c6053fed60b65ed6f0559c7266f703b8ded92b25f2817c50ac8
 
-.PHONY: all test classic smoke integrity stability correctness y2k run cx16-serial cx16-gateway cx16-state cx16-data cx16-core cx16-test
+.PHONY: all test classic smoke integrity stability correctness y2k run cx16-serial cx16-gateway cx16-state cx16-data cx16-interface cx16-boot cx16-core cx16-test
 
 # Refresh the distribution disk, even if an emulator has written to it.
 all:
@@ -17,7 +17,7 @@ all:
 # A local, pinned toolchain. Set TASS=64tass to use an existing installation.
 ifeq ($(TASS),$(TASS_DIR)/64tass)
 all: $(TASS_DIR)/64tass
-cx16-serial cx16-gateway cx16-state cx16-data: $(TASS_DIR)/64tass
+cx16-serial cx16-gateway cx16-state cx16-data cx16-interface cx16-boot: $(TASS_DIR)/64tass
 endif
 
 $(TASS_DIR)/64tass:
@@ -57,9 +57,9 @@ run: all
 	"$(VICE)" -ntsc -autostart "$$dir/apollo64.d64"
 
 # Commander X16 fixed-RAM foundation; independent of the C64 disk build.
-cx16-core: cx16-gateway cx16-state cx16-serial cx16-data
+cx16-core: cx16-gateway cx16-state cx16-serial cx16-data cx16-interface
 
-cx16-test: cx16-core
+cx16-test: cx16-boot
 	$(PYTHON) -m unittest discover -s tests -p 'test_cx16.py' -v
 
 cx16-gateway:
@@ -81,3 +81,12 @@ cx16-data:
 	mkdir -p build
 	"$(TASS)" -q -Wall -Werror --labels=build/cx16-data.lbl -o build/cx16-data.bin cx16/data_bank.asm
 	"$(TASS)" -q --cbm-prg -Wall -Werror -o build/cx16-data.prg cx16/data_bank.asm
+
+cx16-interface:
+	mkdir -p build
+	"$(TASS)" -q -Wall -Werror --labels=build/cx16-interface.lbl -o build/cx16-interface.bin cx16/interface_bank.asm
+	"$(TASS)" -q --cbm-prg -Wall -Werror -o build/cx16-interface.prg cx16/interface_bank.asm
+
+# A single self-contained PRG embeds and installs every module before launch.
+cx16-boot: cx16-core
+	"$(TASS)" -q --cbm-prg -Wall -Werror --labels=build/cx16-boot.lbl -o build/cx16-boot.prg cx16/boot.asm

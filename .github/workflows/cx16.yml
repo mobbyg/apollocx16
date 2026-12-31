@@ -27,5 +27,6 @@ jobs:
           path: |
             build/cx16-*.bin
             build/cx16-*.lbl
+            build/cx16-boot.prg
             cx16/INSTALL.BASL
             cx16/TEST-DATA.BASL

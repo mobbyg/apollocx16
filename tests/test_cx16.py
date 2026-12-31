@@ -14,6 +14,8 @@ class CX16MemoryContractTests(unittest.TestCase):
         cls.state = (ROOT / "cx16/apollo_state.asm").read_text()
         cls.data = (ROOT / "cx16/data_bank.asm").read_text()
         cls.serial = (ROOT / "cx16/serial_uart.asm").read_text()
+        cls.interface = (ROOT / "cx16/interface_bank.asm").read_text()
+        cls.boot = (ROOT / "cx16/boot.asm").read_text()
         cls.installer = (ROOT / "cx16/INSTALL.BASL").read_text()
         cls.makefile = (ROOT / "Makefile").read_text()
 
@@ -21,6 +23,9 @@ class CX16MemoryContractTests(unittest.TestCase):
         self.assertRegex(self.memory, r"APOLLO_BASIC_START\s*=\s*\$0801")
         self.assertNotRegex(self.memory, r"APOLLO_BASIC_START\s*=\s*\$0F01")
         self.assertIn('BLOAD "CX16-GATEWAY.BIN",8,1,$0400', self.installer)
+        self.assertIn('BLOAD "CX16-INTERFACE.BIN",8,1,$A000', self.installer)
+        self.assertIn("POKE 1376,5", self.installer)
+        self.assertIn("SYS 1184", self.installer)
 
     def test_fixed_ram_regions_do_not_overlap(self):
         expected = {
@@ -59,11 +64,31 @@ class CX16MemoryContractTests(unittest.TestCase):
         self.assertIn(".fill STATE_STATUS_NAME - *, 0", self.state)
         self.assertIn("cmp #$A7", self.data)
 
-    def test_uart_stays_inside_platform_slot(self):
+    def test_uart_stays_inside_platform_slot_and_exports_stable_api(self):
         self.assertIn("* = APOLLO_PLATFORM", self.serial)
+        self.assertIn("serial_init_api:       jmp serial_init", self.serial)
+        self.assertIn("serial_try_get_api:    jmp serial_try_get", self.serial)
+        self.assertIn("serial_put_api:        jmp serial_put", self.serial)
         self.assertIn(".cerror * > APOLLO_PLATFORM_END", self.serial)
 
+    def test_interface_uses_stable_uart_api_and_has_console_loop(self):
+        self.assertIn("SERIAL_TRY_GET  = APOLLO_PLATFORM + 3", self.interface)
+        self.assertIn("SERIAL_PUT      = APOLLO_PLATFORM + 12", self.interface)
+        self.assertNotIn("APOLLO_PLATFORM + $2B", self.interface)
+        self.assertIn("cmp #$05", self.interface)
+        self.assertIn("apollo_interface_console_loop:", self.interface)
+        self.assertIn("cmp #$1B", self.interface)
+        self.assertIn("jsr X16_CHROUT", self.interface)
+        self.assertIn("jsr X16_GETIN", self.interface)
+
+    def test_boot_prg_embeds_and_installs_all_modules(self):
+        for name in ("gateway", "state", "serial", "interface", "data"):
+            self.assertIn(f"../build/cx16-{name}.bin", self.boot)
+        self.assertIn("sta X16_RAM_BANK", self.boot)
+        self.assertIn("jsr APOLLO_CALL_INTERFACE_ADDR", self.boot)
+        self.assertIn("cx16-boot: cx16-core", self.makefile)
+
     def test_core_build_includes_raw_bank_images(self):
-        self.assertIn("cx16-core: cx16-gateway cx16-state cx16-serial cx16-data", self.makefile)
-        for name in ("gateway", "state", "serial", "data"):
+        self.assertIn("cx16-core: cx16-gateway cx16-state cx16-serial cx16-data cx16-interface", self.makefile)
+        for name in ("gateway", "state", "serial", "data", "interface"):
             self.assertIn(f"build/cx16-{name}.bin", self.makefile)
