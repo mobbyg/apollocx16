@@ -62,6 +62,11 @@ apollo_interface_init:
 ; Apollo my_chrout equivalent: local display plus caller output, honoring
 ; REMOTE_ONLY and ADD_LF. Terminal translation is applied to both channels.
 apollo_interface_output:
+        ; Refresh DCD before output so a caller arriving after boot is served.
+        lda UART_MSR
+        and #$80
+        sta STATE_CARRIER
+        sta STATE_ONLINE
         ; The local screen receives Apollo's native character. Only the
         ; modem path applies the PETSCII-to-ASCII terminal conversion.
         lda STATE_INTERFACE_CHAR
