@@ -5,7 +5,7 @@
 ; STATE_DATA_VALUE: byte to write. Read returns byte in A.
 ; Errors return A=$FF with carry set.
 
-.include "memory.inc"
+.include "cx16/memory.inc"
 
 * = APOLLO_DATA_ENTRY
 
