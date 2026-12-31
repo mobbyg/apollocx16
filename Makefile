@@ -73,7 +73,8 @@ cx16-state:
 
 cx16-data:
 	mkdir -p build
-	"$(TASS)" -q --cbm-prg -Wall -Werror --labels=build/cx16-data.lbl -o build/cx16-data.prg cx16/data_bank.asm
+	"$(TASS)" -q -Wall -Werror --labels=build/cx16-data.lbl -o build/cx16-data.bin cx16/data_bank.asm
+	"$(TASS)" -q --cbm-prg -Wall -Werror -o build/cx16-data.prg cx16/data_bank.asm
 
 cx16-serial:
 	mkdir -p build
