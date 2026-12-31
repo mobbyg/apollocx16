@@ -42,6 +42,8 @@ class CX16MemoryContractTests(unittest.TestCase):
         self.assertIn("plp", self.gateway)
         self.assertIn("apollo_data_read_api:", self.gateway)
         self.assertIn("apollo_data_write_api:", self.gateway)
+        self.assertIn("apollo_data_to_stage_api:", self.gateway)
+        self.assertIn("apollo_data_from_stage_api:", self.gateway)
 
     def test_data_bank_bounds_and_layout(self):
         self.assertIn("cmp #$A1", self.data)
@@ -49,6 +51,9 @@ class CX16MemoryContractTests(unittest.TestCase):
         self.assertIn(".fill $0400, 0", self.data)
         self.assertEqual(self.data.count(".fill $0100, 0"), 3)
         self.assertIn("apollo_data_end != APOLLO_DATA_END", self.data)
+        self.assertIn("apollo_data_to_stage_loop:", self.data)
+        self.assertIn("apollo_data_from_stage_loop:", self.data)
+        self.assertIn("cmp #$A7", self.data)
 
     def test_uart_stays_inside_platform_slot(self):
         self.assertIn("* = APOLLO_PLATFORM", self.serial)
