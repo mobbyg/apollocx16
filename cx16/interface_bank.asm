@@ -2,8 +2,9 @@
 ;
 ; This replaces the temporary console demonstration with the terminal path
 ; used by the original Apollo interface (my_chrout, my_getin, term,
-; modem_in and modem_out). The BBS command/message engine remains in
-; src/interface.asm and is being migrated against this shared-state contract.
+; modem_in and modem_out). The original BBS command/message engine remains
+; intact in the C64 branch of src/interface.asm; its CX16 conversion is not
+; yet complete.
 ;
 ; STATE_INTERFACE_COMMAND:
 ;   1 initialize UART1 and mark the caller online
