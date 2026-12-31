@@ -58,7 +58,7 @@ apollo_bank_call_error:
         sec
         rts
 
-.cerror * > APOLLO_DATA_READ_API, "Apollo bank gateway overlaps fixed API stubs"
+.cerror * > APOLLO_DATA_READ_API_ADDR, "Apollo bank gateway overlaps fixed API stubs"
 
 * = APOLLO_DATA_READ_API
 
@@ -72,7 +72,7 @@ apollo_data_read_api:
         sta STATE_DATA_VALUE
         rts
 
-* = APOLLO_DATA_WRITE_API
+* = APOLLO_DATA_WRITE_API_ADDR
 
 ; BASIC-facing write API. POKE pointer and value into the shared state block,
 ; then SYS APOLLO_DATA_WRITE_API.
@@ -83,19 +83,19 @@ apollo_data_write_api:
         jsr apollo_bank_call
         rts
 
-* = APOLLO_CALL_INTERFACE
+* = APOLLO_CALL_INTERFACE_ADDR
 
 ; Fixed BASIC/assembly entry stubs for the main modules.
 apollo_call_interface:
         lda #APOLLO_INTERFACE_BANK
         jmp apollo_bank_call
 
-* = APOLLO_CALL_PUNTER
+* = APOLLO_CALL_PUNTER_ADDR
 apollo_call_punter:
         lda #APOLLO_PUNTER_BANK
         jmp apollo_bank_call
 
-* = APOLLO_DATA_TO_STAGE_API
+* = APOLLO_DATA_TO_STAGE_API_ADDR
 
 ; Copy one page (or STATE_DATA_LENGTH bytes) from bank 3 to $0680.
 ; A length of zero means 256 bytes.
@@ -106,7 +106,7 @@ apollo_data_to_stage_api:
         jsr apollo_bank_call
         rts
 
-* = APOLLO_DATA_FROM_STAGE_API
+* = APOLLO_DATA_FROM_STAGE_API_ADDR
 
 ; Copy $0680 to bank 3. Pointer must be page aligned.
 ; A length of zero means 256 bytes.
