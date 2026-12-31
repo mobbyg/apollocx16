@@ -4,6 +4,7 @@
 APOLLO_CX16 = 0
 .endweak
 .if APOLLO_CX16 != 0
+        .include "../cx16/memory.inc"
 X16_CHROUT = $FFD2
 X16_GETIN  = $FFE4
 UART_MSR   = $9FE6
