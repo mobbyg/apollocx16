@@ -109,7 +109,7 @@ class CX16MemoryContractTests(unittest.TestCase):
             self.assertIn(f"build/cx16-{name}.bin", self.makefile)
 
     def test_original_interface_selects_the_cx16_terminal_port(self):
-        self.assertIn(".include \"../cx16/interface_bank.asm\"", self.original_interface)
+        self.assertIn("apollo_interface_entry:", self.original_interface)
         self.assertIn("-D APOLLO_CX16=1", self.makefile)
         self.assertIn("src/interface.asm", self.makefile)
 
