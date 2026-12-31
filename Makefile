@@ -19,6 +19,7 @@ ifeq ($(TASS),$(TASS_DIR)/64tass)
 all: $(TASS_DIR)/64tass
 cx16-serial cx16-gateway cx16-state cx16-data: $(TASS_DIR)/64tass
 endif
+	"$(TASS)" -q --cbm-prg -Wall -Werror -o build/cx16-data.prg cx16/data_bank.asm
 
 $(TASS_DIR)/64tass:
 	mkdir -p .tools
@@ -61,11 +62,13 @@ cx16-core: cx16-gateway cx16-state cx16-serial cx16-data
 
 cx16-gateway:
 	mkdir -p build
-	"$(TASS)" -q --cbm-prg -Wall -Werror --labels=build/cx16-gateway.lbl -o build/cx16-gateway.prg cx16/bank_gateway.asm
+	"$(TASS)" -q -Wall -Werror --labels=build/cx16-gateway.lbl -o build/cx16-gateway.bin cx16/bank_gateway.asm
+	"$(TASS)" -q --cbm-prg -Wall -Werror -o build/cx16-gateway.prg cx16/bank_gateway.asm
 
 cx16-state:
 	mkdir -p build
-	"$(TASS)" -q --cbm-prg -Wall -Werror --labels=build/cx16-state.lbl -o build/cx16-state.prg cx16/apollo_state.asm
+	"$(TASS)" -q -Wall -Werror --labels=build/cx16-state.lbl -o build/cx16-state.bin cx16/apollo_state.asm
+	"$(TASS)" -q --cbm-prg -Wall -Werror -o build/cx16-state.prg cx16/apollo_state.asm
 
 cx16-data:
 	mkdir -p build
@@ -73,4 +76,6 @@ cx16-data:
 
 cx16-serial:
 	mkdir -p build
-	"$(TASS)" -q --cbm-prg -Wall -Werror --labels=build/cx16-serial.lbl -o build/cx16-serial.prg cx16/serial_uart.asm
+	"$(TASS)" -q -Wall -Werror --labels=build/cx16-serial.lbl -o build/cx16-serial.bin cx16/serial_uart.asm
+
+	"$(TASS)" -q --cbm-prg -Wall -Werror -o build/cx16-serial.prg cx16/serial_uart.asm
