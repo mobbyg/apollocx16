@@ -656,6 +656,7 @@ class CX16MemoryContractTests(unittest.TestCase):
         self.assertIn('63300 T$=CHR$(13)+"MESSAGE #"+STR$(M%)', bbs)
         self.assertIn('63310 PG%=VAL(S$(0,14))', bbs)
         self.assertIn('63330 GET#5,C$:FE=ST:IF FE=64 THEN 63360', bbs)
+        self.assertIn('63332 IF C$<>CHR$(13) THEN 63338', bbs)
         self.assertIn('63335 T$="-- MORE --":GOSUB63800:GOSUB63600', bbs)
         self.assertIn('63380 OU=1', bbs)
         self.assertNotIn('SYS49161', bbs)
