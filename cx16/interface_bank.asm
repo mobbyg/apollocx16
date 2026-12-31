@@ -24,6 +24,7 @@
 
 X16_CHROUT = $FFD2
 X16_GETIN  = $FFE4
+UART_MSR   = $9FE6
 
 ; Stable fixed-RAM UART API.
 SERIAL_INIT     = APOLLO_PLATFORM
@@ -59,9 +60,10 @@ apollo_interface_entry:
 apollo_interface_init:
         jsr SERIAL_INIT
         stz STATE_ABORT_FLAG
-        lda #$ff
-        sta STATE_ONLINE
+        lda UART_MSR
+        and #$80
         sta STATE_CARRIER
+        sta STATE_ONLINE
         stz STATE_INTERFACE_RESULT
         clc
         rts
@@ -159,6 +161,7 @@ apollo_term_keyboard:
 
 apollo_term_exit:
         stz STATE_ONLINE
+        stz STATE_CARRIER
         lda #$01
         sta STATE_ABORT_FLAG
         stz STATE_INTERFACE_RESULT
@@ -176,9 +179,10 @@ apollo_interface_modem_input:
 apollo_interface_modem_output:
         lda STATE_INTERFACE_CHAR
         jsr apollo_translate_output
+        sta apollo_char_temp
         lda STATE_ONLINE
         beq apollo_output_done
-        lda STATE_INTERFACE_CHAR
+        lda apollo_char_temp
         jsr SERIAL_PUT
         stz STATE_INTERFACE_RESULT
         clc
