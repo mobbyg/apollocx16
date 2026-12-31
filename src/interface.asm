@@ -41,6 +41,12 @@ apollo_dispatch_07:
         cmp #$07
         bne apollo_dispatch_invalid
         jmp apollo_interface_modem_output
+        cmp #$08
+        beq apollo_message_reset
+        cmp #$09
+        beq apollo_message_select
+        cmp #$0a
+        beq apollo_message_next
 apollo_dispatch_invalid:
         lda #$ff
         sta STATE_INTERFACE_RESULT
@@ -241,6 +247,145 @@ apollo_translate_input_shifted:
         bne apollo_translate_input_done
         lda #$14
 apollo_translate_input_done:
+        rts
+
+; Apollo message-index compatibility API.
+; Commands 8, 9 and 10 reset the index, select a base, and read the next
+; unread message ID. The original 18-byte index header and FF delimiters
+; are preserved in bank 3 at $A100-$A4FF.
+apollo_message_reset:
+        jsr apollo_msg_reset
+        lda #$01
+        sta STATE_MSG_RESULT
+        stz STATE_INTERFACE_RESULT
+        clc
+        rts
+
+apollo_message_select:
+        jsr apollo_msg_reset
+        lda STATE_MSG_BASE_INDEX
+        beq apollo_msg_bad_base
+        cmp #$01
+        beq apollo_msg_read_name
+        sec
+        sbc #$01
+        tax
+apollo_msg_select_loop:
+        jsr apollo_msg_skip_four
+        dex
+        bne apollo_msg_select_loop
+
+apollo_msg_read_name:
+        ldx #$00
+apollo_msg_name_loop:
+        jsr apollo_msg_read_byte
+        beq apollo_msg_name_done
+        cpx #$3f
+        bcs apollo_msg_bad_base
+        sta STATE_MSG_NAME_BUFFER,x
+        inx
+        bra apollo_msg_name_loop
+apollo_msg_name_done:
+        stz STATE_MSG_NAME_BUFFER,x
+        stx STATE_MSG_NAME_LENGTH
+        lda #$01
+        sta STATE_MSG_RESULT
+        stz STATE_INTERFACE_RESULT
+        clc
+        rts
+
+apollo_msg_bad_base:
+        stz STATE_MSG_NAME_LENGTH
+        stz STATE_MSG_RESULT
+        lda #$ff
+        sta STATE_INTERFACE_RESULT
+        sec
+        rts
+
+apollo_message_next:
+        stz STATE_MSG_TEMP
+apollo_msg_next_loop:
+        jsr apollo_msg_read_byte
+        sta STATE_MSG_ID
+        jsr apollo_msg_read_byte
+        sta STATE_MSG_ID+1
+        lda STATE_MSG_ID
+        cmp #$ff
+        bne apollo_msg_check_first_new
+        lda STATE_MSG_ID+1
+        cmp #$ff
+        bne apollo_msg_check_first_new
+        inc STATE_MSG_TEMP
+        lda STATE_MSG_TEMP
+        cmp #$02
+        bcc apollo_msg_next_loop
+        lda #$32
+        sta STATE_MSG_RESULT
+        sta STATE_INTERFACE_RESULT
+        sec
+        rts
+
+apollo_msg_check_first_new:
+        stz STATE_MSG_TEMP
+        lda STATE_MSG_ID+1
+        cmp STATE_FIRST_NEW+1
+        bcc apollo_msg_next_loop
+        bne apollo_msg_found
+        lda STATE_MSG_ID
+        cmp STATE_FIRST_NEW
+        bcc apollo_msg_next_loop
+apollo_msg_found:
+        lda #$01
+        sta STATE_MSG_RESULT
+        sta STATE_INTERFACE_RESULT
+        clc
+        rts
+
+; Reset to the first base name. The 18-byte file header is followed by
+; the original two-byte FF separator used by Apollo's search routine.
+apollo_msg_reset:
+        lda #$12
+        sta STATE_MSG_POINTER
+        lda #$a1
+        sta STATE_MSG_POINTER+1
+apollo_msg_seek_pair:
+        jsr apollo_msg_read_byte
+        cmp #$ff
+        bne apollo_msg_seek_pair
+        jsr apollo_msg_read_byte
+        cmp #$ff
+        bne apollo_msg_seek_pair
+        rts
+
+; Skip the four-FF delimiter between message-base records.
+apollo_msg_skip_four:
+        ldx #$00
+apollo_msg_skip_four_loop:
+        jsr apollo_msg_read_byte
+        cmp #$ff
+        bne apollo_msg_skip_four_restart
+        inx
+        cpx #$04
+        bne apollo_msg_skip_four_loop
+        rts
+apollo_msg_skip_four_restart:
+        ldx #$00
+        bra apollo_msg_skip_four_loop
+
+; Read one byte through the fixed gateway into data bank 3, then advance
+; the 16-bit message-index pointer.
+apollo_msg_read_byte:
+        lda STATE_MSG_POINTER
+        sta STATE_DATA_POINTER
+        lda STATE_MSG_POINTER+1
+        sta STATE_DATA_POINTER+1
+        jsr APOLLO_DATA_READ_API_ADDR
+        pha
+        inc STATE_MSG_POINTER
+        bne apollo_msg_read_done
+        inc STATE_MSG_POINTER+1
+apollo_msg_read_done:
+        pla
         rts
 
 apollo_char_temp:
