@@ -31,6 +31,7 @@ saved_rom_bank     = $aa20
 SERIAL_INIT_API    = APOLLO_PLATFORM
 SERIAL_TRY_GET_API = APOLLO_PLATFORM + 3
 SERIAL_PUT_API     = APOLLO_PLATFORM + 12
+UART_MODEM_STATUS  = X16_UART1_BASE + 6
 .else
 status             = $0096
 device             = $00ba
@@ -948,7 +949,11 @@ init_serial:
 ; the nested JSRs so the final RTS returns directly to the caller.
 check_abort:
 .if APOLLO_CX16 != 0
-        lda carrier
+        ; UART MSR bit 7 is DCD. Refresh the shared carrier flag before
+        ; deciding whether the transfer can continue.
+        lda UART_MODEM_STATUS
+        and #$80
+        sta carrier
         beq unwind
         lda STATE_ABORT_FLAG
         bne unwind
