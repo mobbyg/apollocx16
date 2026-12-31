@@ -21,6 +21,14 @@ The gateway and its bookkeeping remain in fixed RAM. IRQ handlers must also rema
 
 This is the first executable memory-management foundation. It does not yet mean the recovered interface or Punter code has been ported: those modules still contain C64 KERNAL, zero-page, screen, and serial dependencies and must be converted to the platform contract before loading into these banks.
 
+## Apollo BBS runtime port status
+
+The CX16 installer now enters the Apollo session after loading the system configuration, message-base header, hold data and catalogs. The local/caller session entry, existing-account login, new-account creation, account display, and logoff account save are implemented in the same `INSTALL.BASL` source.
+
+Existing accounts are read as the original 18-field, CR-delimited `+USERLOG` records. New accounts append that same record format. Account updates use a sequential rewrite to `+USERLOG.NEW`, then a backup/rename replacement with rollback; they do not depend on the C64 relative-record `P` command.
+
+This is a first runtime slice, not a completed port of `src/apollo.bas`. Message posting/reading, private mail, caller statistics and calendar behavior, file catalog transfers, overlay loading, and the full SysOp command menu still need their CX16 implementations. The legacy message-index routines in the C64-only section of `src/interface.asm` are not yet included in the CX16 interface image. CI checks the BASIC source contracts; emulator testing with a real Apollo data set is still required.
+
 ## SysOp configuration port
 
 The original `src/sysop.bas` configuration workflow is incorporated into the existing `INSTALL.BASL`; no additional BASIC source file is required. The CX16 editor retains the original message-base, catalog, file-area, command/access and miscellaneous settings, and reads/writes the original `+MESSAGE BASE`, `+HOLD`, `+CATALOGS`, `+CATALOGn` and `+CONFIG` formats.
