@@ -226,7 +226,7 @@ class CX16MemoryContractTests(unittest.TestCase):
         self.assertIn('8140 IF ZG=3 THEN GOSUB12300:GOTO8000', bbs)
         self.assertIn('63690 T$="ATH0"+CHR$(13):GOSUB63850', bbs)
         self.assertIn('63850 FOR K=1 TO LEN(T$)', bbs)
-        self.assertIn('24040 GOTO10000', bbs)
+        self.assertIn('24040 RUN', bbs)
         self.assertIn('62730 ID%=I%:REMOTE%=PEEK(1294)', bbs)
         self.assertIn('63140 I%=NI%:ID%=NI%:REMOTE%=PEEK(1294)', bbs)
         self.assertIn('63953 IF REMOTE%<>0 AND PEEK(1294)=0 AND ID%<>0 THEN GOTO24020', bbs)
