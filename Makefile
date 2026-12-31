@@ -17,8 +17,9 @@ all:
 # A local, pinned toolchain. Set TASS=64tass to use an existing installation.
 ifeq ($(TASS),$(TASS_DIR)/64tass)
 all: $(TASS_DIR)/64tass
-cx16-serial cx16-gateway cx16-state cx16-data: $(TASS_DIR)/64tass
-endif
+cx16-serial cx16-gateway cx16-state cx16-data:
+	mkdir -p build
+	"$(TASS)" -q -Wall -Werror --labels=build/cx16-data.lbl -o build/cx16-data.bin cx16/data_bank.asm
 	"$(TASS)" -q --cbm-prg -Wall -Werror -o build/cx16-data.prg cx16/data_bank.asm
 
 $(TASS_DIR)/64tass:
