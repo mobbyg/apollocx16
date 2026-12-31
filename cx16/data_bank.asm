@@ -147,6 +147,8 @@ apollo_message_index:
         .fill $0400, 0
 apollo_receive_buffer:
         .fill $0100, 0
+apollo_base_buffer:
+        .fill $01D8, 0
 apollo_transmit_buffer:
         .fill $0100, 0
 apollo_utility_buffer:
