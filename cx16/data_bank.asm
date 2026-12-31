@@ -105,6 +105,11 @@ apollo_data_prepare:
 apollo_data_prepare_page:
         lda STATE_DATA_POINTER
         bne apollo_data_pointer_bad
+        lda STATE_DATA_POINTER+1
+        cmp #$A7
+        bne apollo_data_prepare
+        lda STATE_DATA_LENGTH
+        beq apollo_data_pointer_bad
         jmp apollo_data_prepare
 
 apollo_data_restore_zp:
