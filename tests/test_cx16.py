@@ -123,6 +123,8 @@ class CX16MemoryContractTests(unittest.TestCase):
         self.assertIn('IF A$<>U$(2) THEN', bbs)
         self.assertIn('GET#5,C$:FE=ST', bbs)
         self.assertIn('MESSAGE AND SYSOP SERVICES ARE NEXT', bbs)
+        self.assertIn('APOLLO MAIN MENU', bbs)
+        self.assertIn('IF A$="G" THEN ID%=0:GOTO 1000', bbs)
 
     def test_original_punter_uses_cx16_gateway_and_uart1(self):
         self.assertIn("STATE_PUNTER_COMMAND", self.memory)
