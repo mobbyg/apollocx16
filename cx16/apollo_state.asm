@@ -49,6 +49,8 @@ state_data_command:        .byte 0
 state_data_pointer:        .word 0
 state_data_value:          .byte 0
 state_data_status:         .byte 0
+state_data_length:         .byte 0
+state_data_zp_save:        .fill 4, 0
 
         .fill STATE_BANK_DEPTH - *, 0
 ; The bank gateway's bounded nesting stack.
