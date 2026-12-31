@@ -136,7 +136,17 @@ class CX16MemoryContractTests(unittest.TestCase):
         self.assertIn('GOSUB 53710', bbs)
         self.assertNotIn('MESSAGE AND SYSOP SERVICES ARE NEXT', bbs)
         self.assertNotIn('@P', bbs)
-        self.assertNotIn('@KA        self.assertIn('IF A$="G" THEN ID%=0:GOTO 1000', bbs)
+        self.assertNotIn('@KA$', bbs)
+        self.assertNotIn('@I1,', bbs)
+        numbers = [int(line.split()[0]) for line in bbs.splitlines() if line.strip()]
+        self.assertEqual(len(numbers), len(set(numbers)))
+        self.assertTrue(all(len(line) <= 250 for line in bbs.splitlines()))
+        self.assertIn('DV=VAL(A$):IF DV<8 OR DV>15 THEN 540', bbs)
+        self.assertIn('63600 POKE 1376,3:SYS 1184', bbs)
+        self.assertIn('63800 FOR K=1 TO LEN(T$)', bbs)
+        self.assertNotIn('PRINT#14,"P"+CHR$(101)', bbs)
+        self.assertNotIn('LOAD"+MESSAGE BASE', bbs)
+        self.assertIn('IF A$="G" THEN ID%=0:GOTO 1000', bbs)
 
     def test_original_punter_uses_cx16_gateway_and_uart1(self):
         self.assertIn("STATE_PUNTER_COMMAND", self.memory)
