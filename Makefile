@@ -5,7 +5,7 @@ TASS_DIR := .tools/64tass-$(TASS_VERSION)
 TASS ?= $(TASS_DIR)/64tass
 TASS_SHA256 := 293d07eee73e0c6053fed60b65ed6f0559c7266f703b8ded92b25f2817c50ac8
 
-.PHONY: all test classic smoke integrity stability correctness y2k run
+.PHONY: all test classic smoke integrity stability correctness y2k run cx16-serial
 
 # Refresh the distribution disk, even if an emulator has written to it.
 all:
@@ -54,3 +54,9 @@ run: all
 	cp build/apollo64.d64 "$$dir/apollo64.d64"; \
 	echo "Session disk: $$dir/apollo64.d64"; \
 	"$(VICE)" -ntsc -autostart "$$dir/apollo64.d64"
+
+# Assemble the first Commander X16 platform driver independently of the
+# historical C64 disk-image build.
+cx16-serial:
+	mkdir -p build
+	"$(TASS)" -q --cbm-prg -Wall -Werror --labels=build/cx16-serial.lbl -o build/cx16-serial.prg cx16/serial_uart.asm
