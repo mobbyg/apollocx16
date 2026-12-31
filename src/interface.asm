@@ -61,8 +61,12 @@ apollo_dispatch_10:
         jmp apollo_message_next
 apollo_dispatch_11:
         cmp #$0b
-        bne apollo_dispatch_invalid
+        bne apollo_dispatch_12
         jmp apollo_message_post
+apollo_dispatch_12:
+        cmp #$0c
+        bne apollo_dispatch_invalid
+        jmp apollo_message_delete
 apollo_dispatch_invalid:
         lda #$ff
         sta STATE_INTERFACE_RESULT
@@ -525,6 +529,97 @@ apollo_msg_write_byte:
         lda STATE_MSG_BYTE_TEMP
         sta STATE_DATA_VALUE
         jsr APOLLO_DATA_WRITE_API_ADDR
+        rts
+
+; Remove the selected STATE_MSG_ID from the selected base and compact
+; the remaining index bytes. BASIC persists the shortened image afterward.
+apollo_message_delete:
+        jsr apollo_message_select
+        bcc apollo_msg_delete_select_ok
+        jmp apollo_msg_delete_error
+apollo_msg_delete_select_ok:
+        stz STATE_MSG_TEMP
+apollo_msg_delete_find:
+        jsr apollo_msg_read_byte
+        bcc apollo_msg_delete_low_ok
+        jmp apollo_msg_delete_error
+apollo_msg_delete_low_ok:
+        sta STATE_MSG_BYTE_TEMP
+        jsr apollo_msg_read_byte
+        bcc apollo_msg_delete_high_ok
+        jmp apollo_msg_delete_error
+apollo_msg_delete_high_ok:
+        cmp #$ff
+        bne apollo_msg_delete_compare
+        lda STATE_MSG_BYTE_TEMP
+        cmp #$ff
+        bne apollo_msg_delete_compare
+        inc STATE_MSG_TEMP
+        lda STATE_MSG_TEMP
+        cmp #$02
+        bcc apollo_msg_delete_find
+        jmp apollo_msg_delete_error
+apollo_msg_delete_compare:
+        stz STATE_MSG_TEMP
+        cmp STATE_MSG_ID+1
+        bne apollo_msg_delete_find
+        lda STATE_MSG_BYTE_TEMP
+        cmp STATE_MSG_ID
+        bne apollo_msg_delete_find
+
+        ; Pointer is after the ID pair. Record the end of the current index.
+        clc
+        lda STATE_MSG_INDEX_LENGTH
+        sta STATE_MSG_INSERT_POINTER
+        lda STATE_MSG_INDEX_LENGTH+1
+        adc #$a1
+        sta STATE_MSG_INSERT_POINTER+1
+apollo_msg_delete_shift:
+        lda STATE_MSG_POINTER+1
+        cmp STATE_MSG_INSERT_POINTER+1
+        bcc apollo_msg_delete_shift_byte
+        bne apollo_msg_delete_done
+        lda STATE_MSG_POINTER
+        cmp STATE_MSG_INSERT_POINTER
+        bcs apollo_msg_delete_done
+apollo_msg_delete_shift_byte:
+        jsr apollo_msg_read_byte
+        bcc apollo_msg_delete_read_ok
+        jmp apollo_msg_delete_error
+apollo_msg_delete_read_ok:
+        sta STATE_MSG_BYTE_TEMP
+        ; Read advanced the source pointer; destination is source - 2.
+        sec
+        lda STATE_MSG_POINTER
+        sbc #$03
+        sta STATE_DATA_POINTER
+        lda STATE_MSG_POINTER+1
+        sbc #$00
+        sta STATE_DATA_POINTER+1
+        lda STATE_MSG_BYTE_TEMP
+        sta STATE_DATA_VALUE
+        jsr APOLLO_DATA_WRITE_API_ADDR
+        bra apollo_msg_delete_shift
+
+apollo_msg_delete_done:
+        sec
+        lda STATE_MSG_INDEX_LENGTH
+        sbc #$02
+        sta STATE_MSG_INDEX_LENGTH
+        lda STATE_MSG_INDEX_LENGTH+1
+        sbc #$00
+        sta STATE_MSG_INDEX_LENGTH+1
+        lda #$01
+        sta STATE_MSG_RESULT
+        sta STATE_INTERFACE_RESULT
+        clc
+        rts
+
+apollo_msg_delete_error:
+        stz STATE_MSG_RESULT
+        lda #$ff
+        sta STATE_INTERFACE_RESULT
+        sec
         rts
 
 ; Reset to the first base name. The 18-byte file header is followed by
