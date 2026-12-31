@@ -1,3 +1,11 @@
+; Platform selector: keep the recovered C64 image as the default build.
+; The CX16 build enters the native terminal/interface module in RAM bank 1.
+.weak
+APOLLO_CX16 = 0
+.endweak
+.if APOLLO_CX16 != 0
+        .include "../cx16/interface_bank.asm"
+.else
 ; Apollo64 V1.1, 6510 interface for the Commodore 64
 ;
 ; Recovered from side 1. The unpacked BOOT supplies $b000-$b967 and
@@ -3886,3 +3894,5 @@ send_noise:
         rts
 
         .cerror * > $d000, "Interface exceeds RAM below I/O"
+
+.endif
