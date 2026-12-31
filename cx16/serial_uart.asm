@@ -18,6 +18,7 @@
 ; added only after the CX16 IRQ ownership and UART interrupt path are tested.
 
 .cpu "65c02"
+.include "memory.inc"
 
 UART_BASE       = $9FE0
 UART_RBR_THR    = UART_BASE + 0
@@ -36,7 +37,7 @@ UART_LCR_8N1    = $03
 UART_FCR_ENABLE_CLEAR = $07
 UART_MCR_DTR_RTS_OUT2 = $0B
 
-* = $0400
+* = APOLLO_PLATFORM
 
 ; Configure the UART for 9600 baud, 8N1, polling operation.
 serial_init:
@@ -115,3 +116,5 @@ serial_divisor_low:
         .byte $60
 serial_divisor_high:
         .byte $00
+
+.cerror * > APOLLO_PLATFORM_END, "UART driver exceeds $0600-$067F"
