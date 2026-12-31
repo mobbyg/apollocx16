@@ -408,7 +408,9 @@ apollo_msg_post_marker_found:
         lda STATE_MSG_INDEX_LENGTH+1
         cmp #$03
         bcc apollo_msg_post_length_ok
-        bne apollo_msg_post_error
+        beq apollo_msg_post_length_high_ok
+        jmp apollo_msg_post_error
+apollo_msg_post_length_high_ok:
         lda STATE_MSG_INDEX_LENGTH
         cmp #$fd
         bcc apollo_msg_post_length_ok
