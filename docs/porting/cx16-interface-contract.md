@@ -152,3 +152,45 @@ The CX16 serial backend should use the actual serial device/API selected for the
 6. **Keep the C64 build green:** the classic D64 build and VICE suites remain regression references while CX16 targets are added.
 
 No C64 source has been modified by this discovery pass.
+
+
+## BASIC hardware-address inventory
+
+A numeric-literal scan of `src/boot.bas`, `src/apollo.bas` and `src/sysop.bas` found these PEEK/POKE operands. This is a mechanical inventory, not a claim that every address is actively used on every execution path.
+
+| Address | Hex | Likely C64 role / disposition |
+| ---: | ---: | --- |
+| 44 | $002C | BASIC program-start high byte; startup memory layout |
+| 197–198 | $00C5–$00C6 | KERNAL keyboard input / key count |
+| 254–255 | $00FE–$00FF | Zero-page pointer used by Apollo message logic |
+| 512 | $0200 | KERNAL status/input buffer byte used by transfer flow |
+| 631–632 | $0277–$0278 | Keyboard buffer |
+| 659, 661–662, 665–666 | $0293, $0295–$0296, $0299–$029A | C64 software RS-232 baud/timing parameters |
+| 699–700 | $02BB–$02BC | Apollo status/name buffer |
+| 709–713 | $02C5–$02C9 | C64 modem initialization/parameter bytes |
+| 828–853 | $033C–$0355 | Apollo shared flags, clock fields, drive/carrier state and daily counters |
+| 855, 857, 859, 861–866 | $0357, $0359, $035B, $035D–$0362 | Apollo editor/input state and date parser results |
+| 1000–1001 | $03E8–$03E9 | C64 CIA-derived baud timer storage |
+| 1020–1021 | $03FC–$03FD | Apollo interface result/option bytes |
+| 2040 | $07F8 | C64 screen sprite pointer table |
+| 2048–2065 | $0800–$0811 | Apollo message/index area adjacent to BASIC program start |
+| 3840 | $0F00 | Startup buffer / screen-area scratch byte |
+| 53272 | $D018 | VIC-II screen/character memory configuration |
+| 53280–53281 | $D020–$D021 | VIC-II border/background colors |
+| 54296 | $D418 | SID volume |
+| 56577 | $DD01 | CIA2 user port |
+| 56584–56587 | $DD08–$DD0B | CIA2 TOD clock registers |
+
+The scan found 68 distinct literal addresses. Any computed PEEK/POKE (for example, indexed address expressions) must be audited separately. The named Apollo state at $033C onward should become a structured compatibility state block; keyboard, screen, SID, VIC-II, CIA and software-RS232 addresses must be replaced with platform services.
+
+## SYS and command token inventory
+
+The BASIC source contains calls to the interface jump-table targets listed above, plus `SYS61310`. The values 0–9 that appear in the sysop source are DATA strings labelled SYS0–SYS9, not SYS machine-code calls.
+
+Observed custom command spellings include:
+
+- Print: `@P`, `@PA`, `@PB`, `@PC`, `@PF`, `@PL`, `@PM`, `@PN`, `@PS`, `@PV`, `@PY`, `@PZ`.
+- Input/edit: `@I`, `@MC`, `@MM`, `@KA`, `@KB`, `@KC`, `@KZ`.
+- Other: `@J`, `@F`, `@L`, `@GA`, `@GB`, `@GC`, `@GX`, `@DC`.
+
+The suffixes are operands/variants passed through the parser and the called routines; they are not separate parser opcodes. The implementation dispatches by the first command letter (P/M/I/K/J/G/D/F/L). Keep each distinct observed spelling in the regression fixtures so the new parser/API does not accidentally normalize away meaningful operand behavior.
