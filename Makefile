@@ -5,7 +5,7 @@ TASS_DIR := .tools/64tass-$(TASS_VERSION)
 TASS ?= $(TASS_DIR)/64tass
 TASS_SHA256 := 293d07eee73e0c6053fed60b65ed6f0559c7266f703b8ded92b25f2817c50ac8
 
-.PHONY: all test classic smoke integrity stability correctness y2k run cx16-serial cx16-gateway cx16-state cx16-data cx16-core
+.PHONY: all test classic smoke integrity stability correctness y2k run cx16-serial cx16-gateway cx16-state cx16-data cx16-core cx16-test
 
 # Refresh the distribution disk, even if an emulator has written to it.
 all:
@@ -60,6 +60,9 @@ run: all
 
 # Commander X16 fixed-RAM foundation; independent of the C64 disk build.
 cx16-core: cx16-gateway cx16-state cx16-serial cx16-data
+
+cx16-test: cx16-core
+	$(PYTHON) -m unittest discover -s tests -p 'test_cx16.py' -v
 
 cx16-gateway:
 	mkdir -p build
