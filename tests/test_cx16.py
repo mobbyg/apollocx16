@@ -117,7 +117,7 @@ class CX16MemoryContractTests(unittest.TestCase):
         self.assertIn('63338 B$=B$+C$:IF LEN(B$)<WL% THEN 63330', bbs)
         self.assertIn('63261 X=0:FOR A=1 TO LEN(F$)', bbs)
         self.assertIn('63265 I%=X', bbs)
-        self.assertIn('63600 POKE 1376,3:SYS 1184:IF PEEK(1315)=0 THEN 63600', bbs)
+        self.assertIn('63600 POKE1376,3:SYS1184:IF PEEK(1315)=0 AND REMOTE%<>0', bbs)
         self.assertIn('63610 K$=CHR$(PEEK(1377)):RETURN', bbs)
         self.assertIn('63330 GET#5,C$:FE=ST:IF FE=64 THEN 63360', bbs)
         self.assertIn('63332 IF C$<>CHR$(13) THEN 63338', bbs)
