@@ -39,6 +39,9 @@ No C64 hardware address is carried forward merely because the same numeric addre
 
 ## Memory-map policy
 
+The source-derived inventory and proposed address allocation are maintained in [cx16-memory-map.md](cx16-memory-map.md). That document is the working address authority for this port; update it before changing any shared address or bank assignment.
+
+
 The Commander X16 has fixed RAM at $0000-$9EFF, I/O at $9F00-$9FFF, an 8 KB banked-RAM window at $A000-$BFFF, and a 16 KB banked ROM/cartridge window at $C000-$FFFF. RAM bank selection is controlled through zero-page location $00; ROM bank selection through $01. Bank 0 contains system-reserved RAM in its $A000-$BEFF region; user banked RAM begins with bank 1.
 
 Consequences for Apollo:
