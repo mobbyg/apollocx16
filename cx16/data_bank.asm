@@ -1,0 +1,73 @@
+; ApolloCX16 bank 3 data service.
+; Invoke through apollo_bank_call with A=APOLLO_DATA_BANK.
+; STATE_DATA_COMMAND: 1=read byte, 2=write byte.
+; STATE_DATA_POINTER: absolute address in $A100-$A7FF.
+; STATE_DATA_VALUE: byte to write. Read returns byte in A.
+; Errors return A=$FF with carry set.
+
+.include "memory.inc"
+
+* = APOLLO_DATA_ENTRY
+
+apollo_data_entry:
+        lda STATE_DATA_COMMAND
+        cmp #$01
+        beq apollo_data_read
+        cmp #$02
+        beq apollo_data_write
+        jmp apollo_data_error
+
+apollo_data_read:
+        jsr apollo_data_validate_pointer
+        bcs apollo_data_error
+        ldy #$00
+        lda (APOLLO_ZP_PTR),y
+        clc
+        rts
+
+apollo_data_write:
+        jsr apollo_data_validate_pointer
+        bcs apollo_data_error
+        ldy #$00
+        lda STATE_DATA_VALUE
+        sta (APOLLO_ZP_PTR),y
+        lda #$00
+        clc
+        rts
+
+apollo_data_validate_pointer:
+        lda STATE_DATA_POINTER+1
+        cmp #$A1
+        bcc apollo_data_pointer_bad
+        cmp #$A8
+        bcs apollo_data_pointer_bad
+        lda STATE_DATA_POINTER
+        sta APOLLO_ZP_PTR
+        lda STATE_DATA_POINTER+1
+        sta APOLLO_ZP_PTR+1
+        clc
+        rts
+
+apollo_data_pointer_bad:
+        sec
+        rts
+
+apollo_data_error:
+        lda #$FF
+        sec
+        rts
+
+.cerror * > APOLLO_DATA_MESSAGE_INDEX, "Apollo data service exceeds $A000-$A0FF"
+
+* = APOLLO_DATA_MESSAGE_INDEX
+apollo_message_index:
+        .fill $0400, 0
+apollo_receive_buffer:
+        .fill $0100, 0
+apollo_transmit_buffer:
+        .fill $0100, 0
+apollo_utility_buffer:
+        .fill $0100, 0
+apollo_data_end:
+
+.cerror apollo_data_end != APOLLO_DATA_END, "Apollo data bank layout must end at $A800"
