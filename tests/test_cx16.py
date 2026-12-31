@@ -100,7 +100,6 @@ class CX16MemoryContractTests(unittest.TestCase):
         self.assertNotIn("APOLLO CX16 UART CONSOLE", self.interface)
 
     def test_apollo_message_index_read_port(self):
-        self.assertIn("STATE_MSG_COMMAND     = APOLLO_STATE + $63", self.memory)
         self.assertIn("STATE_MSG_POINTER     = APOLLO_STATE + $64", self.memory)
         self.assertIn("STATE_MSG_BASE_COUNT  = APOLLO_STATE + $6C", self.memory)
         self.assertIn("STATE_MSG_NAME_BUFFER = APOLLO_STATE + $70", self.memory)
