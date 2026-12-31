@@ -17,7 +17,7 @@ X16 BASIC remains at its normal `$0801` start. The ROM initializes BASIC's botto
 
 Each banked module is loaded into a user RAM bank and provides a common entry point at `$A000`. BASIC and fixed-RAM code call `apollo_bank_call` with A set to the target bank. The gateway rejects bank zero, supports up to eight nested calls, restores the previous bank, and preserves A/X/Y and processor flags returned by the module.
 
-The gateway and its bookkeeping remain in fixed RAM. IRQ handlers must also remain fixed-RAM resident and must not call the gateway. No banked code may assume that its bank remains selected after making a gateway call. Bank 3 provides a first bounded data API: command 1 reads a byte and command 2 writes a byte using an absolute pointer in `$A100-$A7FF`.
+The gateway and its bookkeeping remain in fixed RAM. IRQ handlers must also remain fixed-RAM resident and must not call the gateway. No banked code may assume that its bank remains selected after making a gateway call. Bank 3 provides a first bounded data API: command 1 reads a byte and command 2 writes a byte using an absolute pointer in `$A100-$A7FF`. BASIC-facing fixed stubs are at `$0480` (read) and `$0490` (write); the pointer is supplied at `$0541-$0542`, and the value/result is at `$0543`.
 
 This is the first executable memory-management foundation. It does not yet mean the recovered interface or Punter code has been ported: those modules still contain C64 KERNAL, zero-page, screen, and serial dependencies and must be converted to the platform contract before loading into these banks.
 
@@ -29,7 +29,9 @@ The UART divisor assumes a 14.7456 MHz UART input clock; verify the actual emula
 
 ## Build
 
-From the repository root:
+Copy the four generated `.bin` files to the X16 SD card. The included `INSTALL.BASL` file is a Commander X16 BASLOAD program that uses the X16-specific `BLOAD` command to place the gateway, state, UART driver, and data bank at their assigned addresses. On the X16, run `BASLOAD "INSTALL.BASL"` and then `RUN`.
+
+Build from the repository root:
 
 ```sh
 make cx16-core
@@ -37,9 +39,9 @@ make cx16-core
 
 This builds independent PRGs and label files:
 
-- `build/cx16-gateway.prg` / `build/cx16-gateway.lbl`
-- `build/cx16-state.prg` / `build/cx16-state.lbl`
-- `build/cx16-serial.prg` / `build/cx16-serial.lbl`
-- `build/cx16-data.prg` / `build/cx16-data.lbl`
+- `build/cx16-gateway.bin` / `build/cx16-gateway.prg` / `build/cx16-gateway.lbl`
+- `build/cx16-state.bin` / `build/cx16-state.prg` / `build/cx16-state.lbl`
+- `build/cx16-serial.bin` / `build/cx16-serial.prg` / `build/cx16-serial.lbl`
+- `build/cx16-data.bin` / `build/cx16-data.prg` / `build/cx16-data.lbl`
 
 The target uses the repository's pinned 64tass toolchain. It is independent of the default C64 D64 build. The current CI/build target proves assembly and address-range checks; runtime testing still requires loading the modules in the user's X16 emulator and exercising bank switching and UART loopback.
