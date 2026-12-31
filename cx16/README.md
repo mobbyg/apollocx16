@@ -17,7 +17,7 @@ X16 BASIC remains at its normal `$0801` start. The ROM initializes BASIC's botto
 
 Each banked module is loaded into a user RAM bank and provides a common entry point at `$A000`. BASIC and fixed-RAM code call `apollo_bank_call` with A set to the target bank. The gateway rejects bank zero, supports up to eight nested calls, restores the previous bank, and preserves A/X/Y and processor flags returned by the module.
 
-The gateway and its bookkeeping remain in fixed RAM. IRQ handlers must also remain fixed-RAM resident and must not call the gateway. No banked code may assume that its bank remains selected after making a gateway call. Bank 3 provides a first bounded data API: command 1 reads a byte and command 2 writes a byte using an absolute pointer in `$A100-$A7FF`. BASIC-facing fixed stubs are at `$0480` (read) and `$0490` (write); the pointer is supplied at `$0541-$0542`, and the value/result is at `$0543`.
+The gateway and its bookkeeping remain in fixed RAM. IRQ handlers must also remain fixed-RAM resident and must not call the gateway. No banked code may assume that its bank remains selected after making a gateway call. Bank 3 provides a first bounded data API: command 1 reads a byte and command 2 writes a byte using an absolute pointer in `$A100-$A7FF`. BASIC-facing fixed stubs are at `$0480` (decimal 1152, read) and `$0490` (decimal 1168, write); the pointer is supplied at `$0541-$0542` (decimal 1345-1346), and the value/result is at `$0543` (decimal 1347). For a byte at `$A100`, set the pointer to 0,161 with POKE, then call SYS 1152 or SYS 1168.
 
 This is the first executable memory-management foundation. It does not yet mean the recovered interface or Punter code has been ported: those modules still contain C64 KERNAL, zero-page, screen, and serial dependencies and must be converted to the platform contract before loading into these banks.
 
@@ -45,4 +45,4 @@ This builds independent PRGs and label files:
 - `build/cx16-serial.bin` / `build/cx16-serial.prg` / `build/cx16-serial.lbl`
 - `build/cx16-data.bin` / `build/cx16-data.prg` / `build/cx16-data.lbl`
 
-The target uses the repository's pinned 64tass toolchain. It is independent of the default C64 D64 build. `make cx16-test` runs the static memory-contract tests after assembling all four modules. The BASIC data test exercises the live bank 3 byte API; UART loopback and full nested-bank runtime tests remain to be run in the X16 emulator.
+The target uses the repository's pinned 64tass toolchain. The X16 BASIC `BLOAD` form used by INSTALL.BASL is documented in the [Commander X16 BASIC reference](https://github.com/X16Community/x16-docs/blob/master/X16%20Reference%20-%2004%20-%20BASIC.md). It is independent of the default C64 D64 build. `make cx16-test` runs the static memory-contract tests after assembling all four modules. The BASIC data test exercises the live bank 3 byte API; UART loopback and full nested-bank runtime tests remain to be run in the X16 emulator.
