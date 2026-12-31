@@ -19,7 +19,6 @@
 
 .cpu "65c02"
 .include "memory.inc"
-.include "memory.inc"
 
 UART_BASE       = $9FE0
 UART_RBR_THR    = UART_BASE + 0
@@ -117,7 +116,5 @@ serial_divisor_low:
         .byte $60
 serial_divisor_high:
         .byte $00
-
-.cerror * > APOLLO_PLATFORM_END, "UART driver exceeds $0600-$067F"
 
 .cerror * > APOLLO_PLATFORM_END, "UART driver exceeds $0600-$067F"
