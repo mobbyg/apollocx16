@@ -82,8 +82,21 @@ syn                = 12
 
 * = $a000
 
-; Each entry loads the offset of a JMP in commands. The $2c opcode
-; (BIT absolute) consumes the following LDA as its two operand bytes.
+.if APOLLO_CX16 != 0
+; The fixed gateway enters every banked module at $A000. BASIC places the
+; original three-byte command-table offset in shared state before calling
+; $04A8. $FF is the direct UART initialization service.
+apollo_punter_entry:
+        lda STATE_PUNTER_COMMAND
+        cmp #$ff
+        beq apollo_punter_init_serial
+        jmp select_command
+apollo_punter_init_serial:
+        jsr init_serial
+        rts
+.else
+; C64 entry table. The $2c opcode (BIT absolute) consumes the following
+; LDA as its two operand bytes; preserve the original @J offsets.
 command_0:
         lda #$00                 ; @J,40960
         .byte $2c
@@ -103,8 +116,9 @@ command_5:
         lda #$0f
         nop
         jmp select_command
-        jmp init_serial          ; @J,40981. BASIC also calls rs232_setup via SYS 61310.
+        jmp init_serial          ; @J,40981. C64 BASIC also calls rs232_setup via SYS 61310.
         jmp done
+.endif
 
 ; Save the stack depth for aborts and patch the absolute JMP.
 select_command:
