@@ -194,3 +194,12 @@ Observed custom command spellings include:
 - Other: `@J`, `@F`, `@L`, `@GA`, `@GB`, `@GC`, `@GX`, `@DC`.
 
 The suffixes are operands/variants passed through the parser and the called routines; they are not separate parser opcodes. The implementation dispatches by the first command letter (P/M/I/K/J/G/D/F/L). Keep each distinct observed spelling in the regression fixtures so the new parser/API does not accidentally normalize away meaningful operand behavior.
+
+
+## Commander X16 target constraints confirmed against the platform reference
+
+- Fixed RAM is `$0000-$9EFF`; I/O is `$9F00-$9FFF`; `$A000-$BFFF` is an 8 KB banked-RAM window; `$C000-$FFFF` is banked system/cartridge ROM/RAM. The current C64 placement at `$B000` therefore cannot be reused as if it were ordinary fixed memory. See the [X16 memory map](https://github.com/X16Community/x16-docs/blob/master/X16%20Reference%20-%2008%20-%20Memory%20Map.md).
+- The X16 CPU is a 65C02S, and its ROM/KERNAL is derived from the C64 but is not a C64 hardware clone. The supported compatibility surface is the documented KERNAL API and vectors, not arbitrary C64 ROM internals. See the [KERNAL reference](https://github.com/X16Community/x16-docs/blob/master/X16%20Reference%20-%2005%20-%20KERNAL.md).
+- Stock X16 KERNAL does not provide the C64 software RS-232 device-2 driver. The user port is connected to VIA #2 at `$9F10-$9F1F`; the optional serial/network card is a separate UART device. See the [hardware reference](https://github.com/X16Community/x16-docs/blob/master/X16%20Reference%20-%2014%20-%20Hardware.md) and [I/O programming reference](https://github.com/X16Community/x16-docs/blob/master/X16%20Reference%20-%2012%20-%20IO%20Programming.md).
+- The user's current emulator build maps its ZiModem UART at `$9FE0`. That is the serial-card interface selected for development; keep it behind a serial driver so the BBS is not coupled to a particular emulator fork or card revision. The serial card family uses a 16550-compatible UART and ESP32 ZiModem, but the exact register/interrupt behavior must be taken from the selected emulator/card implementation and verified before coding against it.
+
