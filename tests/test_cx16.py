@@ -25,6 +25,7 @@ class CX16MemoryContractTests(unittest.TestCase):
         self.assertNotRegex(self.memory, r"APOLLO_BASIC_START\s*=\s*\$0F01")
         self.assertIn('BLOAD "CX16-GATEWAY.BIN",8,1,$0400', self.installer)
         self.assertIn('BLOAD "CX16-INTERFACE.BIN",8,1,$A000', self.installer)
+        self.assertIn('BLOAD "CX16-PUNTER.BIN",8,2,$A000', self.installer)
         self.assertIn("POKE 1376,5", self.installer)
         self.assertIn("SYS 1184", self.installer)
 
