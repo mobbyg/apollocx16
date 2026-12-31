@@ -15,6 +15,7 @@ class CX16MemoryContractTests(unittest.TestCase):
         cls.data = (ROOT / "cx16/data_bank.asm").read_text()
         cls.serial = (ROOT / "cx16/serial_uart.asm").read_text()
         cls.interface = (ROOT / "cx16/interface_bank.asm").read_text()
+        cls.punter = (ROOT / "src/punter.asm").read_text()
         cls.boot = (ROOT / "cx16/boot.asm").read_text()
         cls.installer = (ROOT / "cx16/INSTALL.BASL").read_text()
         cls.makefile = (ROOT / "Makefile").read_text()
@@ -82,13 +83,24 @@ class CX16MemoryContractTests(unittest.TestCase):
         self.assertIn("jsr X16_GETIN", self.interface)
 
     def test_boot_prg_embeds_and_installs_all_modules(self):
-        for name in ("gateway", "state", "serial", "interface", "data"):
+        for name in ("gateway", "state", "serial", "interface", "punter", "data"):
             self.assertIn(f"../build/cx16-{name}.bin", self.boot)
+        self.assertIn("lda #APOLLO_PUNTER_BANK", self.boot)
         self.assertIn("sta X16_RAM_BANK", self.boot)
         self.assertIn("jsr APOLLO_CALL_INTERFACE_ADDR", self.boot)
         self.assertIn("cx16-boot: cx16-core", self.makefile)
 
     def test_core_build_includes_raw_bank_images(self):
         self.assertIn("cx16-core: cx16-gateway cx16-state cx16-serial cx16-data cx16-interface", self.makefile)
-        for name in ("gateway", "state", "serial", "data", "interface"):
+        for name in ("gateway", "state", "serial", "data", "interface", "punter"):
             self.assertIn(f"build/cx16-{name}.bin", self.makefile)
+
+    def test_original_punter_uses_cx16_gateway_and_uart1(self):
+        self.assertIn("STATE_PUNTER_COMMAND", self.memory)
+        self.assertIn("apollo_punter_entry:", self.punter)
+        self.assertIn("SERIAL_TRY_GET_API", self.punter)
+        self.assertIn("SERIAL_PUT_API", self.punter)
+        self.assertIn("jsr SERIAL_INIT_API", self.punter)
+        self.assertIn("STATE_ABORT_FLAG", self.punter)
+        self.assertIn("sta saved_rom_bank", self.punter)
+        self.assertIn("sta X16_ROM_BANK", self.punter)
