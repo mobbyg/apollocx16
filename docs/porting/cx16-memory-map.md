@@ -6,17 +6,9 @@ This is the working allocation contract for the port. Hardware-owned X16 ranges 
 
 ## 1. Design decision
 
-Preserve the original Apollo low-memory workspace where it fits safely in X16 fixed RAM:
+Do not carry the recovered C64 low-memory layout into the X16. The X16 ROM sets KERNAL MEMBOT to $0800 and initializes BASIC's TXTTAB from that value, so the normal BASIC program start is $0801. The port leaves this untouched; it does not relocate BASIC to $0F01.
 
-- $0800-$0BFF: Apollo message index
-- $0C00-$0CFF: receive/base buffer
-- $0D00-$0DFF: transmit buffer
-- $0E00-$0EFF: utility buffer
-- $0F01 onward: BASIC program and variables
-
-The recovered startup sequence explicitly moves BASIC to $0F01 to leave these pages available. The X16 exposes $0800-$9EFF as user BASIC/program RAM, so this arrangement is viable in principle. Verify the X16 BASIC startup pointer and LOAD/RUN relinking behavior before freezing the loader.
-
-Move Apollo state out of C64 KERNAL/BASIC workspace. Put the large machine-code modules in separate X16 RAM banks and enter them through a fixed-RAM bank-call gateway.
+Move Apollo state out of C64 KERNAL/BASIC workspace. Keep the fixed-RAM gateway and state block below $0800, place the UART driver in the remaining fixed-RAM slot, and move Apollo's former low-memory index and buffers into a dedicated user RAM bank. The original buffer offsets are preserved as a logical layout within that bank, not as fixed CPU addresses.
 
 ## 2. Commander X16 hardware map
 
@@ -28,8 +20,11 @@ Move Apollo state out of C64 KERNAL/BASIC workspace. Put the large machine-code 
 | $0080-$00FF | KERNAL/DOS/BASIC/math workspace | Do not reuse C64 zero-page aliases |
 | $0100-$01FF | CPU stack | Reserved |
 | $0200-$03FF | KERNAL and BASIC variables/vectors | Reserved; Apollo state moves elsewhere |
-| $0400-$07FF | 1 KB fixed RAM available for machine code/custom data | Proposed resident gateway, shared state and serial driver |
-| $0800-$9EFF | Fixed RAM used by BASIC program/variables | Proposed Apollo low buffers at $0800-$0EFF; BASIC starts at $0F01 |
+| $0400-$04FF | 256 bytes fixed RAM | Apollo bank-call gateway |
+| $0500-$05FF | 256 bytes fixed RAM | Apollo shared state and bank-call bookkeeping |
+| $0600-$067F | 128 bytes fixed RAM | UART1 polling driver |
+| $0680-$07FF | 384 bytes fixed RAM | Reserved fixed staging/scratch area |
+| $0800-$9EFF | Fixed RAM used by BASIC program/variables | Leave to X16 BASIC; normal program start is $0801 |
 | $9F00-$9F0F | VIA 1 | Platform service only |
 | $9F10-$9F1F | VIA 2 | Platform service only |
 | $9F20-$9F3F | VERA registers | Display service only |
@@ -51,13 +46,11 @@ The X16 bank selector at zero-page $00 selects the visible 8 KB RAM bank at $A00
 | $0400-$04FF | Resident Apollo jump table and bank-call gateway | 256 bytes. Must remain visible while switching RAM banks. SYS stubs and common bank-call/return logic live here. |
 | $0500-$05FF | Apollo shared state block | 256 bytes. Replaces scattered C64 state at $033C-$0362, Punter result at $0200 and other Apollo-owned bytes currently in OS workspace. |
 | $0600-$07FF | Resident platform code and scratch | 512 bytes. Put the small UART driver and fixed service stubs here. |
-| $0800-$0BFF | Apollo message index | Preserve original 1 KB index region and offsets where possible. |
-| $0C00-$0CFF | Apollo receive/base buffer | Preserve original page; base_buffer=$0C28 lies inside it. |
-| $0D00-$0DFF | Apollo transmit buffer | Preserve original page reservation. |
-| $0E00-$0EFF | Apollo utility buffer | Preserve utl_buffer=$0E00. |
-| $0F01-$9EFF | Main BASIC program, variables and strings | Main Apollo BASIC starts here. SysOp overlay may continue to overlay the program if it fits and variable-residency behavior is reproduced. Measure actual CX16 tokenized size and free-space margin. |
+| $0600-$067F | Resident UART1 driver | 128-byte fixed-RAM slot; assembly range assertion enforces the limit. |
+| $0680-$07FF | Fixed staging/scratch | 384 bytes available for bounded platform copies and transient data. |
+| $0801-$9EFF | Main BASIC program, variables and strings | Leave the X16 BASIC memory-bottom setting at its normal $0800 value. Measure tokenized size and free-space margin at the real $0801 start. |
 
-The resident gateway is essential. BASIC calls fixed entry stubs; a stub selects the required RAM bank, calls the module routine, restores the previous bank and returns to BASIC. Code executing in a bank must not switch away from itself and continue executing. Cross-bank calls go through the fixed gateway. Verify stack/return-address handling and interrupt behavior before relying on this design.
+The resident gateway is implemented in cx16/bank_gateway.asm. A contains the target bank; the selected bank must expose its module entry at $A000. The gateway rejects bank zero, supports eight nested calls using fixed-state bookkeeping, restores the previous bank, and preserves A/X/Y and processor flags. IRQ handlers must remain fixed-RAM resident and must not call the gateway. Bank 3 now has a small read/write byte service for addresses $A100-$A7FF.
 
 ### Banked RAM
 
@@ -65,7 +58,8 @@ The resident gateway is essential. BASIC calls fixed entry stubs; a stub selects
 | --- | --- | --- | --- |
 | 1 | $A000-$BFFF | Apollo interface/application machine code | The recovered interface occupies the C64 $B000-$CFFF region and is constrained to less than 8 KB. Relocate/reassemble into this 8 KB window after replacing C64 BASIC/KERNAL dependencies. |
 | 2 | $A000-$BFFF | Punter protocol code, workspace and two packet pages | Punter starts at $A000, uses workspace at $AA00 and packet pages at $AB00/$AC00. This layout spans about 3.3 KB and fits one 8 KB bank, subject to final assembled-size verification. |
-| 3+ | $A000-$BFFF | Future overlays, larger working buffers, message/file cache or other Apollo data | Reserve for later after measuring actual memory needs. |
+| 3 | $A000-$A7FF | Apollo data service and former low-memory buffers | Entry/API at $A000-$A0FF; message index at $A100-$A4FF; receive buffer at $A500-$A5FF; transmit at $A600-$A6FF; utility at $A700-$A7FF. |
+| 4+ | $A000-$BFFF | Future overlays, additional data, file cache and working buffers | Reserve after measuring actual memory needs. |
 | 0 | $A000-$BFFF | X16 KERNAL/DOS reserved | Never use for Apollo. |
 
 The C64 BASIC ROM keyword table at $A09E is referenced by the interface's directory-listing token expansion. It is a C64 BASIC ROM dependency, not Apollo writable RAM. Replace it with a CX16/PETSCII token-expansion table or translation service.
@@ -122,11 +116,11 @@ Other Apollo-owned values currently placed in C64 OS workspace:
 | C64 address/range | Source | Use | CX16 treatment |
 | --- | --- | --- | --- |
 | $0400-$07E7 | interface.asm | C64 screen character memory | Replace with VERA text/graphics output; no shadow screen unless the display driver needs one. |
-| $0800-$0BFF | interface.asm | Message index; next_message=$0801; BASIC scans entries around $0800-$0811 and indexes the table | Preserve in reserved low-memory index region. |
-| $0C00-$0CFF | Recovered loader/interface | Receive/base buffer; base_buffer=$0C28 | Preserve page reservation. |
-| $0D00-$0DFF | Recovered loader | Transmit buffer | Preserve page reservation. |
-| $0E00-$0EFF | interface.asm | utl_buffer=$0E00 | Preserve page reservation. |
-| $0F01 onward | BASIC loader | Main program and variables after moving BASIC start | Preserve as initial CX16 BASIC start, pending ROM verification and size measurement. |
+| $0800-$0BFF | interface.asm | Message index; next_message=$0801; BASIC scans entries around $0800-$0811 and indexes the table | Relocate to bank 3 at $A100-$A4FF; convert BASIC direct PEEK/POKE to the data service. |
+| $0C00-$0CFF | Recovered loader/interface | Receive/base buffer; base_buffer=$0C28 | Relocate to bank 3 at $A500-$A5FF; base buffer offset remains $28. |
+| $0D00-$0DFF | Recovered loader | Transmit buffer | Relocate to bank 3 at $A600-$A6FF. |
+| $0E00-$0EFF | interface.asm | utl_buffer=$0E00 | Relocate to bank 3 at $A700-$A7FF. |
+| $0F01 onward | BASIC loader | C64 BASIC program start after loader relocation | Do not use as X16 BASIC start; X16 remains at $0801. |
 | $A000 onward | +PRT 1 / punter.asm | Punter code | Relocate into dedicated user RAM bank, starting at bank-window $A000. |
 | $AA00-$AA1E | punter.asm | Protocol workspace: rolling window, counters, checksums and flags | Keep offsets in Punter's dedicated bank or consolidate into named workspace. |
 | $AB00-$ACFF | punter.asm | Two alternating 256-byte packet pages | Keep in Punter's dedicated bank. |
@@ -172,7 +166,7 @@ The source scan of src/boot.bas, src/apollo.bas and src/sysop.bas found these li
 
 | C64 decimal | C64 hex | Observed purpose / disposition |
 | ---: | --- | --- |
-| 44 | $002C | BASIC start-page pointer; reproduce only through verified CX16 BASIC startup handling. |
+| 44 | $002C | C64 BASIC start-page pointer; do not copy the C64 relocation logic. X16 initializes TXTTAB from KERNAL MEMBOT, normally $0800. |
 | 197-198 | $00C5-$00C6 | Keyboard input/key count; replace with input service. |
 | 254-255 | $00FE-$00FF | Message pointer passed to assembly; replace with named pointer/parameter block. |
 | 512 | $0200 | Punter result; move to shared state. |
@@ -185,8 +179,8 @@ The source scan of src/boot.bas, src/apollo.bas and src/sysop.bas found these li
 | 1000-1001 | $03E8-$03E9 | C64 CIA-derived baud timer; replace with serial/timer service. |
 | 1020-1021 | $03FC-$03FD | Interface result/option; move to shared state/parameter block. |
 | 2040 | $07F8 | VIC-II sprite pointer table; replace with VERA sprite attributes. |
-| 2048-2065 | $0800-$0811 | Apollo message index/count; preserve in reserved low-memory index region. |
-| 3840 | $0F00 | Loader clears first byte at BASIC start; preserve only if verified with X16 BASIC. |
+| 2048-2065 | $0800-$0811 | Apollo message index/count; relocate to bank 3 and access through the data service. |
+| 3840 | $0F00 | C64 loader clears the byte before its relocated BASIC start; remove from the X16 loader. |
 | 53272 | $D018 | VIC-II memory configuration; replace with VERA display service. |
 | 53280-53281 | $D020-$D021 | VIC-II border/background; replace with VERA. |
 | 54296 | $D418 | SID volume; optional audio service or no-op. |
@@ -250,22 +244,23 @@ Argument and return contracts must be taken from every BASIC call site before fr
 
 ## 8. Bank-call model
 
-1. BASIC runs in fixed RAM at $0F01 and calls a fixed entry stub in $0400-$04FF.
-2. The stub records the current RAM bank, selects bank 1 for the interface or bank 2 for Punter, and calls the requested routine at its $A000-relative address.
-3. The module returns to the fixed gateway. The gateway restores the previous RAM bank and returns to BASIC.
-4. A module never directly calls code in another bank; it uses a fixed gateway service.
-5. UART registers remain accessible in I/O space regardless of the selected RAM bank.
+1. BASIC runs at the normal X16 address $0801 and calls the fixed gateway at $0400.
+2. The caller places any operation arguments in the Apollo state block and passes the target bank in A.
+3. The gateway selects the bank and calls its common entry at $A000.
+4. The module returns to the fixed gateway, which restores the prior bank and returns to the caller.
+5. Interface code uses bank 1, Punter uses bank 2, and the data service uses bank 3. Cross-bank calls must pass through the fixed gateway.
+6. UART registers remain accessible in I/O space regardless of the selected RAM bank.
 
-This is a proposed ABI pattern, not implemented code. Verify stack/return handling and interrupt behavior with a bank-call test. Gateway code and interrupt handlers remain in fixed RAM; no interrupt may execute code from a bank that the interrupted routine can switch.
+The gateway and data-bank entry are implemented; runtime bank-switch and nested-call tests are still required. Gateway code and interrupt handlers remain in fixed RAM; no interrupt may execute code from a bank that the interrupted routine can switch.
 
 ## 9. Measurements and verification before freezing the map
 
-1. Measure tokenized CX16 BASIC size and variable/string high-water mark with the main program loaded at $0F01; verify the SysOp overlay fits and preserves variables.
+1. Measure tokenized CX16 BASIC size and variable/string high-water mark with the main program loaded at $0801; verify the SysOp overlay fits and preserves variables.
 2. Assemble relocated interface and Punter modules; record exact start/end addresses and sizes. Interface must fit one 8 KB bank; Punter plus workspace/packet pages must fit its bank.
-3. Verify X16 BASIC startup pointer and that $0800-$0EFF survive LOAD/RUN and program relinking.
+3. Runtime-test bank 3 data reads/writes and the fixed staging area; confirm BASIC LOAD/RUN does not overwrite Apollo fixed-RAM modules.
 4. Confirm X16 KERNAL/DOS API entry points and bank-switch conventions for the emulator ROM revision.
 5. Replace every C64 BASIC ROM/KERNAL call, including keyword table $A09E, CHRGET/FRMEVL/SCAN NEXT, IRQ, screen hooks, disk channels and RS-232.
 6. Confirm UART1 register map and clock/divisor behavior; keep it behind the serial service.
 7. Audit computed PEEK/POKE expressions and every assembly absolute operand after source migration.
 
-The hardware-owned X16 ranges above are authoritative. Apollo fixed/banked allocations are the proposed target map until the listed size and ROM checks pass.
+The hardware-owned X16 ranges above are authoritative. The fixed-RAM gateway, state block, UART slot, and bank 3 data layout now have assembler definitions. Interface/Punter relocation and all runtime checks remain incomplete.
