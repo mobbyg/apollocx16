@@ -64,6 +64,8 @@ class CX16MemoryContractTests(unittest.TestCase):
         self.assertRegex(self.memory, r"APOLLO_DATA_UTILITY\\s*=\\s*\\$A900")
         self.assertRegex(self.memory, r"APOLLO_DATA_END\\s*=\\s*\\$AA00")
         self.assertEqual(self.data.count(".fill $0100, 0"), 3)
+        self.assertIn("apollo_base_buffer:", self.data)
+        self.assertIn(".fill $01D8, 0", self.data)
         self.assertIn("apollo_data_end != APOLLO_DATA_END", self.data)
         self.assertIn("apollo_data_to_stage_loop:", self.data)
         self.assertIn("apollo_data_from_stage_loop:", self.data)
