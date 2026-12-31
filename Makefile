@@ -57,7 +57,7 @@ run: all
 	"$(VICE)" -ntsc -autostart "$$dir/apollo64.d64"
 
 # Commander X16 fixed-RAM foundation; independent of the C64 disk build.
-cx16-core: cx16-gateway cx16-state cx16-serial cx16-data cx16-punter cx16-interface
+cx16-core: cx16-gateway cx16-state cx16-serial cx16-data cx16-interface cx16-punter
 
 cx16-test: cx16-boot
 	$(PYTHON) -m unittest discover -s tests -p 'test_cx16.py' -v
