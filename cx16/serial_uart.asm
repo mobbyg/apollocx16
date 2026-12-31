@@ -18,7 +18,7 @@
 ; added only after the CX16 IRQ ownership and UART interrupt path are tested.
 
 .cpu "65c02"
-.include "memory.inc"
+.include "cx16/memory.inc"
 
 UART_BASE       = $9FE0
 UART_RBR_THR    = UART_BASE + 0
