@@ -145,12 +145,20 @@ apollo_data_error:
 * = APOLLO_DATA_MESSAGE_INDEX
 apollo_message_index:
         .fill $0400, 0
+
+* = APOLLO_DATA_RX_BUFFER
 apollo_receive_buffer:
         .fill $0100, 0
+
+* = APOLLO_DATA_BASE_BUFFER
 apollo_base_buffer:
         .fill $01D8, 0
+
+* = APOLLO_DATA_TX_BUFFER
 apollo_transmit_buffer:
         .fill $0100, 0
+
+* = APOLLO_DATA_UTILITY
 apollo_utility_buffer:
         .fill $0100, 0
 lbl_apollo_data_end:
