@@ -101,7 +101,8 @@ class CX16MemoryContractTests(unittest.TestCase):
 
     def test_apollo_message_file_reader_port(self):
         bbs = self.installer
-        self.assertIn('63200 M$=STR$(M%):M$=RIGHT$(M$,LEN(M$)-1):F$="+MSG"+M$', bbs)
+        self.assertIn('63200 IF MF$="" THEN', bbs)
+        self.assertIn('63205 MF$=""', bbs)
         self.assertIn('DV$(2,1)+":"+F$+",S,R"', bbs)
         self.assertIn('63230 GOSUB63900:NU$=F$', bbs)
         self.assertIn('63240 GOSUB63900:MB$=F$', bbs)
