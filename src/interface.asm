@@ -93,6 +93,11 @@ apollo_output_done:
 
 ; Apollo my_getin equivalent. Prefer the caller, then poll the local keyboard.
 apollo_interface_try_input:
+        ; Track modem carrier continuously so calls arriving after boot are seen.
+        lda UART_MSR
+        and #$80
+        sta STATE_CARRIER
+        sta STATE_ONLINE
         jsr SERIAL_TRY_GET
         bcs apollo_input_ready
         jsr X16_GETIN
