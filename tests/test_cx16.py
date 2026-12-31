@@ -150,6 +150,7 @@ class CX16MemoryContractTests(unittest.TestCase):
         self.assertIn('IF A$="S" AND ID%=1 THEN GOTO 51000', bbs)
         self.assertIn('OPEN 5,DV,5,"0:+CONFIG,S,R"', bbs)
         self.assertIn('OPEN5,DV,5,"0:+MESSAGE BASE,P,R"', bbs)
+        self.assertIn('765 POKE 1388,MB', bbs)
         self.assertIn('ONAGOTO11000,12000,13000,14000,15000,52000,52100', bbs)
         self.assertIn('BAK$=CF$+".OLD"', bbs)
         self.assertIn('R0:"+BAK$+"="+CF$', bbs)
