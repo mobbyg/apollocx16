@@ -128,7 +128,7 @@ The X16 has a different memory map, VERA display hardware, different KERNAL APIs
 
 ## Implemented CX16 message-file reader
 
-The existing `cx16/INSTALL.BASL` contains the Apollo message-file reader at lines 63200-63380 and connects it to the BBS message menu. It opens the original `+MSG<number>` sequential file on the configured message-storage device/partition, reads Apollo's seven CR-delimited header fields, and streams the body through the CX16 terminal output service. It uses the caller's stored lines-per-page setting and supports reread, private reply, and author/SysOp deletion.
+The existing `cx16/INSTALL.BASL` contains the Apollo message-file reader at lines 63200-63380 and connects it to the BBS message menu. It opens the original `+MSG<number>` sequential file on the configured message-storage device/partition, reads Apollo's seven CR-delimited header fields, and streams the body through the CX16 terminal output service. It uses the caller's stored lines-per-page setting and supports reread, public autoreply, private reply, and author/SysOp deletion.
 
 Public posting writes the original `+MSG<number>` format, inserts the ID into the selected base index, and persists the original `+MESSAGE BASE` image. Public deletion removes the ID, saves the shortened index, and scratches the message file. Private mail supports send, scan, read, autoreply, delete, and renumbering. These paths have source-contract coverage; message rendering, paging, disk writes, and the full interaction still require emulator verification against the supplied Apollo disk data.
 
@@ -167,7 +167,7 @@ The CX16 Punter module is loaded in RAM bank 2 and calls the shared UART1 serial
 ## Remaining port work
 
 1. Complete RTC/date/time handling and the original baud-rate workflow.
-2. Port public-message autoreply and the remaining credit/accounting rules.
+2. Port the remaining credit/accounting rules.
 3. Port remaining menu commands and overlay/door loading where present in the original source.
 4. Run the full BBS in the Commander X16 emulator with the prepared Apollo disk data; verify caller login, message bases, private mail, Punter transfers, and SysOp operations.
 5. Keep the original C64 source and D64/VICE regression path unchanged.
