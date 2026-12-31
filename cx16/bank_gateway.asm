@@ -18,7 +18,7 @@
 ; This avoids executing a return instruction from a bank that has just
 ; been switched out.
 
-.include "memory.inc"
+.include "cx16/memory.inc"
 
 * = APOLLO_GATEWAY
 
