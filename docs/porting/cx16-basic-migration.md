@@ -65,7 +65,7 @@ The bank 3 entry at `$A000` implements byte read/write and bounded page-copy com
 - `SYS 1200` (`$04B0`): copy from the page-aligned bank 3 pointer to fixed staging memory `$0680`.
 - `SYS 1216` (`$04C0`): copy from fixed staging memory `$0680` to the page-aligned bank 3 pointer.
 
-For page copies, write the byte count to `$0545`; zero means 256 bytes. A page copy from `$A700` must specify a nonzero count so it cannot cross the end of the allocated data bank.
+For page copies, write the byte count to `$0545`; zero means 256 bytes. A page copy from `$A700` must specify a nonzero count so it cannot cross the end of the allocated data bank. For the original message index, copy page `$A100` to staging with pointer 0,161 and length 0; then the original `PEEK(2049)`, `PEEK(2050)`, and `PEEK(2056+VAL(A$))` become staging reads at `PEEK(1665)`, `PEEK(1666)`, and `PEEK(1672+VAL(A$))`.
 
 Example: to write 85 to `$A100`, use `POKE 1345,0:POKE 1346,161:POKE 1347,85:SYS 1168`. To read it, use `SYS 1152` and then `PEEK(1347)`. `cx16/TEST-DATA.BASL` exercises this path and checks that the prior RAM bank is restored.
 
