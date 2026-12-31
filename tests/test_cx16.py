@@ -24,9 +24,13 @@ class CX16MemoryContractTests(unittest.TestCase):
     def test_x16_basic_start_is_not_relocated(self):
         self.assertRegex(self.memory, r"APOLLO_BASIC_START\s*=\s*\$0801")
         self.assertNotRegex(self.memory, r"APOLLO_BASIC_START\s*=\s*\$0F01")
+        self.assertIn('PRINT "          APOLLO64 BBS V1.1"', self.installer)
+        self.assertIn('PRINT "       COMMANDER X16 EDITION"', self.installer)
         self.assertIn('BLOAD "CX16-GATEWAY.BIN",8,1,$0400', self.installer)
         self.assertIn('BLOAD "CX16-INTERFACE.BIN",8,1,$A000', self.installer)
         self.assertIn('BLOAD "CX16-PUNTER.BIN",8,2,$A000', self.installer)
+        self.assertIn("POKE 1280,0:POKE 1281,1:POKE 1282,0", self.installer)
+        self.assertIn("POKE 1285,0:POKE 1294,0", self.installer)
         self.assertIn("POKE 1376,1", self.installer)
         self.assertIn("SYS 1184", self.installer)
 
