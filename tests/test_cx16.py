@@ -147,7 +147,7 @@ class CX16MemoryContractTests(unittest.TestCase):
         numbers = [int(line.split()[0]) for line in bbs.splitlines() if line.strip()]
         self.assertEqual(len(numbers), len(set(numbers)))
         self.assertTrue(all(len(line) <= 250 for line in bbs.splitlines()))
-        self.assertIn('DV=VAL(A$):IF DV<8 OR DV>15 THEN 540', bbs)
+        self.assertIn('DV=VAL(A$):IF DV<8 OR DV>15 OR DV<>INT(DV) THEN 540', bbs)
         self.assertIn('63600 POKE 1376,3:SYS 1184', bbs)
         self.assertIn('63800 FOR K=1 TO LEN(T$)', bbs)
         self.assertIn('INPUT#14,E,EM$,ET,ES$', bbs)
