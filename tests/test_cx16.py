@@ -283,7 +283,6 @@ class CX16MemoryContractTests(unittest.TestCase):
         self.assertIn("STATE_ABORT_FLAG", self.punter)
         self.assertIn("sta saved_rom_bank", self.punter)
         self.assertIn("sta X16_ROM_BANK", self.punter)
-, bbs)
         self.assertIn('POKE1378,9:SYS1192', bbs)
         self.assertIn('POKE1378,3:SYS1192', bbs)
         self.assertIn('POKE1378,12:SYS1192', bbs)
