@@ -8,7 +8,6 @@
 ; Platform selection. The original C64 build remains the default.
 ; CX16 uses the same Punter protocol and packet layout, with UART1 replacing
 ; the C64 KERNAL RS-232 ring and shared Apollo state replacing C64 workspace.
-APOLLO_CX16 = 0
 .weak
 APOLLO_CX16 = 0
 .endweak
