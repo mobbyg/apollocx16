@@ -44,7 +44,7 @@ serial_init:
         sta UART_IER
         lda #$07
         sta UART_IIR_FCR
-        lda #$0b
+        lda #$60
         ldx #$00
         jsr serial_set_divisor
         lda #UART_FCR_ENABLE_CLEAR
