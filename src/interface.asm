@@ -39,14 +39,20 @@ apollo_dispatch_06:
         jmp apollo_interface_modem_input
 apollo_dispatch_07:
         cmp #$07
-        bne apollo_dispatch_invalid
+        bne apollo_dispatch_08
         jmp apollo_interface_modem_output
+apollo_dispatch_08:
         cmp #$08
-        beq apollo_message_reset
+        bne apollo_dispatch_09
+        jmp apollo_message_reset
+apollo_dispatch_09:
         cmp #$09
-        beq apollo_message_select
+        bne apollo_dispatch_10
+        jmp apollo_message_select
+apollo_dispatch_10:
         cmp #$0a
-        beq apollo_message_next
+        bne apollo_dispatch_invalid
+        jmp apollo_message_next
 apollo_dispatch_invalid:
         lda #$ff
         sta STATE_INTERFACE_RESULT
@@ -265,6 +271,11 @@ apollo_message_select:
         jsr apollo_msg_reset
         lda STATE_MSG_BASE_INDEX
         beq apollo_msg_bad_base
+        cmp STATE_MSG_BASE_COUNT
+        bcc apollo_msg_base_count_ok
+        beq apollo_msg_base_count_ok
+        bra apollo_msg_bad_base
+apollo_msg_base_count_ok:
         cmp #$01
         beq apollo_msg_read_name
         sec
@@ -272,6 +283,7 @@ apollo_message_select:
         tax
 apollo_msg_select_loop:
         jsr apollo_msg_skip_four
+        bcs apollo_msg_bad_base
         dex
         bne apollo_msg_select_loop
 
@@ -279,6 +291,7 @@ apollo_msg_read_name:
         ldx #$00
 apollo_msg_name_loop:
         jsr apollo_msg_read_byte
+        bcs apollo_msg_bad_base
         beq apollo_msg_name_done
         cpx #$3f
         bcs apollo_msg_bad_base
@@ -306,8 +319,10 @@ apollo_message_next:
         stz STATE_MSG_TEMP
 apollo_msg_next_loop:
         jsr apollo_msg_read_byte
+        bcs apollo_msg_end
         sta STATE_MSG_ID
         jsr apollo_msg_read_byte
+        bcs apollo_msg_end
         sta STATE_MSG_ID+1
         lda STATE_MSG_ID
         cmp #$ff
@@ -319,6 +334,7 @@ apollo_msg_next_loop:
         lda STATE_MSG_TEMP
         cmp #$02
         bcc apollo_msg_next_loop
+apollo_msg_end:
         lda #$32
         sta STATE_MSG_RESULT
         sta STATE_INTERFACE_RESULT
@@ -350,11 +366,14 @@ apollo_msg_reset:
         sta STATE_MSG_POINTER+1
 apollo_msg_seek_pair:
         jsr apollo_msg_read_byte
+        bcs apollo_msg_bad_base
         cmp #$ff
         bne apollo_msg_seek_pair
         jsr apollo_msg_read_byte
+        bcs apollo_msg_bad_base
         cmp #$ff
         bne apollo_msg_seek_pair
+        clc
         rts
 
 ; Skip the four-FF delimiter between message-base records.
@@ -362,19 +381,27 @@ apollo_msg_skip_four:
         ldx #$00
 apollo_msg_skip_four_loop:
         jsr apollo_msg_read_byte
+        bcs apollo_msg_skip_four_error
         cmp #$ff
         bne apollo_msg_skip_four_restart
         inx
         cpx #$04
         bne apollo_msg_skip_four_loop
+        clc
         rts
 apollo_msg_skip_four_restart:
         ldx #$00
         bra apollo_msg_skip_four_loop
+apollo_msg_skip_four_error:
+        sec
+        rts
 
 ; Read one byte through the fixed gateway into data bank 3, then advance
 ; the 16-bit message-index pointer.
 apollo_msg_read_byte:
+        lda STATE_MSG_POINTER+1
+        cmp #$a5
+        bcs apollo_msg_read_bounds
         lda STATE_MSG_POINTER
         sta STATE_DATA_POINTER
         lda STATE_MSG_POINTER+1
@@ -386,6 +413,11 @@ apollo_msg_read_byte:
         inc STATE_MSG_POINTER+1
 apollo_msg_read_done:
         pla
+        clc
+        rts
+apollo_msg_read_bounds:
+        lda #$ff
+        sec
         rts
 
 apollo_char_temp:
