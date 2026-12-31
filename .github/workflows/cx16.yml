@@ -19,3 +19,13 @@ jobs:
         run: make TASS=64tass test
       - name: Assemble CX16 modules and run contract tests
         run: make TASS=64tass cx16-test
+      - name: Publish CX16 foundation files
+        uses: actions/upload-artifact@v4
+        with:
+          name: apollo-cx16-foundation
+          if-no-files-found: error
+          path: |
+            build/cx16-*.bin
+            build/cx16-*.lbl
+            cx16/INSTALL.BASL
+            cx16/TEST-DATA.BASL
