@@ -8,15 +8,16 @@ The CX16 port is developed alongside the recovered C64 reference in `src/`. The 
 | --- | --- | --- |
 | `bank_gateway.asm` | `$0400-$04FF` | Fixed-RAM gateway for calls into user RAM banks |
 | `apollo_state.asm` | `$0500-$05FF` | 256-byte Apollo state block and bounded bank-call bookkeeping |
-| `serial_uart.asm` | `$0600-$07FF` | UART1 polling driver |
+| `serial_uart.asm` | `$0600-$067F` | UART1 polling driver |
+| `data_bank.asm` | Bank 3, `$A000-$A7FF` | Apollo message index and three original 256-byte buffers |
 
-The low Apollo buffer reservations remain at their original addresses: message index `$0800-$0BFF`, receive/base buffer `$0C00-$0CFF`, transmit buffer `$0D00-$0DFF`, and utility buffer `$0E00-$0EFF`. The proposed BASIC start remains `$0F01` pending a ROM-level startup/LOAD test.
+X16 BASIC remains at its normal `$0801` start. The ROM initializes BASIC's bottom-of-memory pointer from KERNAL MEMBOT (`$0800`); Apollo does not move it. The old C64 low-memory reservations move to RAM bank 3: message index `$A100-$A4FF`, receive/base buffer `$A500-$A5FF`, transmit buffer `$A600-$A6FF`, and utility buffer `$A700-$A7FF`.
 
 ## Bank-call contract
 
 Each banked module is loaded into a user RAM bank and provides a common entry point at `$A000`. BASIC and fixed-RAM code call `apollo_bank_call` with A set to the target bank. The gateway rejects bank zero, supports up to eight nested calls, restores the previous bank, and preserves A/X/Y and processor flags returned by the module.
 
-The gateway and its bookkeeping remain in fixed RAM. IRQ handlers must also remain fixed-RAM resident and must not call the gateway. No banked code may assume that its bank remains selected after making a gateway call.
+The gateway and its bookkeeping remain in fixed RAM. IRQ handlers must also remain fixed-RAM resident and must not call the gateway. No banked code may assume that its bank remains selected after making a gateway call. Bank 3 provides a first bounded data API: command 1 reads a byte and command 2 writes a byte using an absolute pointer in `$A100-$A7FF`.
 
 This is the first executable memory-management foundation. It does not yet mean the recovered interface or Punter code has been ported: those modules still contain C64 KERNAL, zero-page, screen, and serial dependencies and must be converted to the platform contract before loading into these banks.
 
@@ -39,5 +40,6 @@ This builds independent PRGs and label files:
 - `build/cx16-gateway.prg` / `build/cx16-gateway.lbl`
 - `build/cx16-state.prg` / `build/cx16-state.lbl`
 - `build/cx16-serial.prg` / `build/cx16-serial.lbl`
+- `build/cx16-data.prg` / `build/cx16-data.lbl`
 
 The target uses the repository's pinned 64tass toolchain. It is independent of the default C64 D64 build. The current CI/build target proves assembly and address-range checks; runtime testing still requires loading the modules in the user's X16 emulator and exercising bank switching and UART loopback.
