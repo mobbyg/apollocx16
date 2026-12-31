@@ -72,15 +72,19 @@ class CX16MemoryContractTests(unittest.TestCase):
         self.assertIn("serial_put_api:        jmp serial_put", self.serial)
         self.assertIn(".cerror * > APOLLO_PLATFORM_END", self.serial)
 
-    def test_interface_uses_stable_uart_api_and_has_console_loop(self):
+    def test_interface_ports_apollo_terminal_io_to_uart1(self):
         self.assertIn("SERIAL_TRY_GET  = APOLLO_PLATFORM + 3", self.interface)
         self.assertIn("SERIAL_PUT      = APOLLO_PLATFORM + 12", self.interface)
         self.assertNotIn("APOLLO_PLATFORM + $2B", self.interface)
-        self.assertIn("cmp #$05", self.interface)
-        self.assertIn("apollo_interface_console_loop:", self.interface)
-        self.assertIn("cmp #$1B", self.interface)
+        self.assertIn("apollo_interface_term:", self.interface)
+        self.assertIn("STATE_REMOTE_ONLY", self.interface)
+        self.assertIn("STATE_ADD_LF", self.interface)
+        self.assertIn("STATE_INPUT_KEY", self.interface)
+        self.assertIn("STATE_TERMINAL_MODE", self.interface)
+        self.assertIn("UART_MSR", self.interface)
         self.assertIn("jsr X16_CHROUT", self.interface)
         self.assertIn("jsr X16_GETIN", self.interface)
+        self.assertNotIn("APOLLO CX16 UART CONSOLE", self.interface)
 
     def test_boot_prg_embeds_and_installs_all_modules(self):
         for name in ("gateway", "state", "serial", "interface", "punter", "data"):
