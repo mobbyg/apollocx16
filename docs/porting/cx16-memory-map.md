@@ -1,6 +1,6 @@
 # Apollo64 to Commander X16 memory map
 
-Status: source-derived inventory and proposed CX16 allocation, branch working.
+Status: source-derived inventory plus implemented fixed-RAM gateway, shared state, UART slot, and bank 3 data service; interface and Punter conversion remain outstanding.
 
 This is the working allocation contract for the port. Hardware-owned X16 ranges are authoritative. Apollo destination ranges are proposed reservations and must be reflected in one shared set of assembler definitions and BASIC-side constants.
 
@@ -49,7 +49,7 @@ The current X16 BASIC ROM's zero-page declarations leave $22-$2A unused between 
 | $0680-$07FF | Fixed staging/scratch | 384 bytes available for bounded platform copies and transient data. |
 | $0801-$9EFF | Main BASIC program, variables and strings | Leave the X16 BASIC memory-bottom setting at its normal $0800 value. Measure tokenized size and free-space margin at the real $0801 start. |
 
-The resident gateway is implemented in cx16/bank_gateway.asm. A contains the target bank; the selected bank must expose its module entry at $A000. The gateway rejects bank zero, supports eight nested calls using fixed-state bookkeeping, restores the previous bank, and preserves A/X/Y and processor flags. IRQ handlers must remain fixed-RAM resident and must not call the gateway. Bank 3 now has a small read/write byte service for addresses $A100-$A7FF. Fixed BASIC stubs are at $0480 (read) and $0490 (write); the data pointer is at $0541-$0542 and the value/result at $0543. The read/write stubs are intended for BASIC SYS calls after the fixed modules and bank 3 image are loaded.
+The resident gateway is implemented in cx16/bank_gateway.asm. A contains the target bank; the selected bank must expose its module entry at $A000. The gateway rejects bank zero, supports eight nested calls using fixed-state bookkeeping, restores the previous bank, and preserves A/X/Y and processor flags. IRQ handlers must remain fixed-RAM resident and must not call the gateway. Bank 3 now has byte read/write and page-copy services for addresses $A100-$A7FF. Fixed BASIC stubs are at $0480 (read), $0490 (write), $04B0 (bank to staging), and $04C0 (staging to bank). The data pointer is at $0541-$0542, value/result at $0543, and transfer length at $0545 (zero means 256 bytes). Page copies use the fixed staging page at $0680 and require a page-aligned data pointer.
 
 ### Banked RAM
 
