@@ -253,13 +253,14 @@ read_file_loop:
         jsr CHRIN
         pha
         jsr READST
-        and #$40
+        and #$42          ; EOF ($40) or read timeout ($02)
         bne read_file_end
         pla
         jsr put_char
         bra read_file_loop
 read_file_end:
         pla
+        pha
         jsr CLRCHN
         lda #$02
         jsr CLOSE
