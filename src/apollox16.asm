@@ -105,29 +105,29 @@ main_menu:
         cmp #'m'
         beq menu_messages
         cmp #'F'
-        bne main_not_F
+        bne main_skip_file_upper
         jmp menu_files
-main_not_F:
+main_skip_file_upper:
         cmp #'f'
-        bne main_not_f
+        bne main_skip_file_lower
         jmp menu_files
-main_not_f:
+main_skip_file_lower:
         cmp #'N'
-        bne main_not_N
+        bne main_skip_news_upper
         jmp menu_news
-main_not_N:
+main_skip_news_upper:
         cmp #'n'
-        bne main_not_n
+        bne main_skip_news_lower
         jmp menu_news
-main_not_n:
+main_skip_news_lower:
         cmp #'S'
-        bne main_not_S
+        bne main_skip_sysop_upper
         jmp menu_sysop
-main_not_S:
+main_skip_sysop_upper:
         cmp #'s'
-        bne main_not_s
+        bne main_skip_sysop_lower
         jmp menu_sysop
-main_not_s:
+main_skip_sysop_lower:
         cmp #'1'
         beq menu_read
         cmp #'2'
