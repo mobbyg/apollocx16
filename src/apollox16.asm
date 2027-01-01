@@ -590,7 +590,22 @@ wrap_message_tail_done:
         stx carry_len
         lda #$01
         sta carry_pending
-        ldy wrap_split
+        ; Erase the moved tail (including its separating space) from the
+        ; terminal before ending this line. Otherwise the old tail remains
+        ; visible even though it has been moved into carry_buffer.
+        ldy idx
+wrap_message_erase_tail:
+        cpy wrap_split
+        beq wrap_message_tail_erased
+        lda #$08
+        jsr put_char
+        lda #' '
+        jsr put_char
+        lda #$08
+        jsr put_char
+        dey
+        bra wrap_message_erase_tail
+wrap_message_tail_erased:
         lda #$00
         sta (ptr),y
         sty idx
