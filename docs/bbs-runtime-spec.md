@@ -90,6 +90,17 @@ The intended split is:
 
 Assembly entry points must have a documented calling convention: input registers/memory, return values, error codes, and preserved registers. The BASIC interpreter must not duplicate low-level terminal or file logic.
 
+## Native X16 implementation status
+
+The initial SD-card display loader is implemented. It reads the following files from the card root through a bounded sequential KERNAL file channel:
+
+- `-START.PET`, `-WELCOME.PET`, and `-GOODBYE.PET`
+- `+MMENU.PET`, `+MSGMENU.PET`, `+FMENU.PET`, `+NEWS.PET`, and `+SYSOP.PET`
+
+The message menu is connected to the current message read/list/post routines. The file, news, and SysOp menus display and return on Q, but their commands are not implemented yet. The current loader uses PET variants only. ANSI/PET mode negotiation, MCI token expansion (including `{CLEAR}` and `{MORE}`), and pagination remain outstanding.
+
+Run `make sdcard` and copy the contents of `build/sdcard/` into the SD-card root. The packaging step includes the PRG and all 16 editable display files.
+
 ## 6. Implementation order
 
 1. Make current message deletion report and handle the actual DOS result; restore reliable editing, including visible cursor and delete/backspace.
