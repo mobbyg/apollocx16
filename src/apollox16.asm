@@ -545,7 +545,9 @@ read_case_ready:
         bcc read_wait
         lda input_limit
         cmp #$50
-        bne read_wait
+        beq read_body_line
+        jmp read_wait
+read_body_line:
         lda line_count
         cmp #$2b
         bcc read_wrap_allowed
