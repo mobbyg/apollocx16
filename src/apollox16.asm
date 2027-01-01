@@ -386,10 +386,14 @@ check_dos_status:
         ldx #$0f
         jsr CHKIN
         bcs dos_status_close_error
-        jsr CHRIN             ; status code
-        cmp #$00
+        ; CMDR-DOS status arrives as ASCII, e.g. "00, OK,00,00".
+        jsr CHRIN
+        cmp #'0'
         bne dos_status_bad
-        ; Drain the status text and trailing fields.
+        jsr CHRIN
+        cmp #'0'
+        bne dos_status_bad
+        ; Drain the remaining status text and trailing fields.
 dos_status_drain:
         jsr CHRIN
         cmp #$0d
@@ -472,7 +476,7 @@ saved:
         .byte $0d,$0a
         .byte 0
 save_error:
-        .text "cOULD NOT SAVE MESSAGE. cHECK sd CARD."
+        .text "dISK FILE WRITE FAILED."
         .byte $0d,$0a
         .byte 0
 file_read_error:
