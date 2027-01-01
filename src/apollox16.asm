@@ -39,7 +39,7 @@ stamp_hour = $21b3
 stamp_minute = $21b4
 stamp_second = $21b5
 decimal_value = $21b6
-decimal_tens = $21b7
+decimal_tens = $21b7\ndecimal_hundreds = $21b8\nfile_mode = $21b9\nmax_message = $0b\nscan_message = $0c\nselected_message = $0d\ndigit_value = $0e\nfile_char = $0f\nmessage_name = $21c0\ndos_command = $21d0
 
 * = $0801
         .word basic_end
@@ -68,6 +68,7 @@ start:
         lda #<handle
         ldy #>handle
         jsr read_line
+        jsr scan_messages
         jsr show_menu
 
 main_menu:
@@ -80,6 +81,8 @@ main_menu:
         cmp #'2'
         beq menu_post
         cmp #'3'
+        beq menu_delete
+        cmp #'4'
         beq menu_bye
         cmp #'Q'
         beq menu_bye
@@ -96,6 +99,10 @@ menu_post:
         lda line_count
         beq main_menu
         jsr append_message
+        bra main_menu
+
+menu_delete:
+        jsr delete_message
         bra main_menu
 
 menu_bye:
@@ -308,33 +315,435 @@ show_menu:
         jsr print_string
         rts
 
+; Message storage uses one file per message: +MSG0001 through +MSG0255.
+; This avoids append-file EOF/record-boundary ambiguity and permits true deletion.
+scan_messages:
+        stz max_message
+        lda #$01
+        sta scan_message
+scan_messages_loop:
+        lda scan_message
+        sta message_number
+        jsr open_message_read
+        bcs scan_messages_next
+        lda scan_message
+        sta max_message
+        lda #$02
+        jsr CLOSE
+scan_messages_next:
+        inc scan_message
+        bne scan_messages_loop
+        rts
+
+; Build +MSG0nnn plus the requested DOS suffix.
+; file_mode: 0 = ,s,r; 1 = ,s,w; 2 = bare name for scratch.
+build_message_name:
+        lda message_number
+        sta decimal_value
+        stz decimal_tens
+        stz decimal_hundreds
+build_hundreds:
+        lda decimal_value
+        cmp #100
+        bcc build_tens
+        sec
+        sbc #100
+        sta decimal_value
+        inc decimal_hundreds
+        bra build_hundreds
+build_tens:
+        lda decimal_value
+        cmp #10
+        bcc build_digits
+        sec
+        sbc #10
+        sta decimal_value
+        inc decimal_tens
+        bra build_tens
+build_digits:
+        lda decimal_hundreds
+        clc
+        adc #'0'
+        sta message_name+5
+        lda decimal_tens
+        clc
+        adc #'0'
+        sta message_name+6
+        lda decimal_value
+        clc
+        adc #'0'
+        sta message_name+7
+        lda file_mode
+        cmp #$02
+        beq build_name_bare
+        lda #','
+        sta message_name+8
+        lda #'s'
+        sta message_name+9
+        lda #','
+        sta message_name+10
+        lda file_mode
+        beq build_name_read
+        lda #'w'
+        bra build_name_suffix
+build_name_read:
+        lda #'r'
+build_name_suffix:
+        sta message_name+11
+        rts
+build_name_bare:
+        rts
+
+open_message_read:
+        stz file_mode
+        jsr build_message_name
+        lda #$0c
+        ldx #<message_name
+        ldy #>message_name
+        jsr SETNAM
+        lda #$02
+        ldx #$08
+        ldy #$00
+        jsr SETLFS
+        jsr OPEN
+        rts
+
+open_message_write:
+        lda #$01
+        sta file_mode
+        jsr build_message_name
+        lda #$0c
+        ldx #<message_name
+        ldy #>message_name
+        jsr SETNAM
+        lda #$02
+        ldx #$08
+        ldy #$01
+        jsr SETLFS
+        jsr OPEN
+        rts
+
+; Read one CR/LF-delimited line from logical file 2 into linebuf.
+; Carry is set only when EOF is reached before any character is read.
+read_message_line:
+        stz idx
+read_message_line_next:
+        jsr CHRIN
+        sta file_char
+        jsr READST
+        sta key
+        lda key
+        and #$40
+        bne read_message_line_eof
+        lda key
+        and #$02
+        bne read_message_line_eof
+        lda file_char
+        cmp #$0d
+        beq read_message_line_end
+        cmp #$0a
+        beq read_message_line_next
+        ldx idx
+        cpx #$50
+        bcs read_message_line_end
+        ldy idx
+        sta linebuf,y
+        inc idx
+        bra read_message_line_next
+read_message_line_eof:
+        lda idx
+        beq read_message_line_empty_eof
+read_message_line_end:
+        ldy idx
+        lda #$00
+        sta linebuf,y
+        clc
+        rts
+read_message_line_empty_eof:
+        sec
+        rts
+
+; Display an indexed list (number, subject, sender), then read one selected item.
 read_messages:
+        jsr scan_messages
+        lda max_message
+        beq no_messages
         lda #<reading
         ldy #>reading
         jsr print_string
-        lda #MSGNAME_LEN
-        ldx #<msg_filename
-        ldy #>msg_filename
+        lda #$01
+        sta scan_message
+list_messages_loop:
+        lda scan_message
+        cmp max_message
+        bcc list_messages_open
+        beq list_messages_open
+        bra list_messages_prompt
+list_messages_open:
+        lda scan_message
+        sta message_number
+        jsr open_message_read
+        bcs list_messages_next
+        jsr read_message_line
+        bcs list_messages_close
+        lda #<list_number_prefix
+        ldy #>list_number_prefix
+        jsr print_string
+        lda scan_message
+        jsr print_decimal_byte
+        lda #<list_subject_prefix
+        ldy #>list_subject_prefix
+        jsr print_string
+        lda #<linebuf
+        ldy #>linebuf
+        jsr print_string
+        jsr read_message_line
+        bcs list_messages_close
+        lda #<list_from_prefix
+        ldy #>list_from_prefix
+        jsr print_string
+        lda #<linebuf
+        ldy #>linebuf
+        jsr print_string
+        lda #<crlf
+        ldy #>crlf
+        jsr print_string
+list_messages_close:
+        lda #$02
+        jsr CLOSE
+list_messages_next:
+        inc scan_message
+        bra list_messages_loop
+list_messages_prompt:
+        lda #<select_message_prompt
+        ldy #>select_message_prompt
+        jsr print_string
+        lda #$03
+        sta input_limit
+        lda #<linebuf
+        ldy #>linebuf
+        jsr read_line
+        jsr parse_message_number
+        beq read_messages_return
+        lda selected_message
+        cmp max_message
+        bcc read_selected_message
+        beq read_selected_message
+        lda #<bad_message_number
+        ldy #>bad_message_number
+        jsr print_string
+        rts
+read_selected_message:
+        lda selected_message
+        sta message_number
+        jsr open_message_read
+        bcs no_such_message
+        lda #<crlf
+        ldy #>crlf
+        jsr print_string
+        jsr read_file_loop
+        jsr CLRCHN
+        lda #$02
+        jsr CLOSE
+        rts
+read_messages_return:
+        rts
+
+; Convert the decimal text in linebuf to selected_message (0..255).
+parse_message_number:
+        stz selected_message
+        ldy #$00
+parse_message_number_loop:
+        lda linebuf,y
+        beq parse_message_number_done
+        cmp #'0'
+        bcc parse_message_number_invalid
+        cmp #'9'+1
+        bcs parse_message_number_invalid
+        sec
+        sbc #'0'
+        sta digit_value
+        lda selected_message
+        asl
+        sta decimal_value
+        asl
+        asl
+        clc
+        adc decimal_value
+        bcs parse_message_number_invalid
+        clc
+        adc digit_value
+        bcs parse_message_number_invalid
+        sta selected_message
+        iny
+        bra parse_message_number_loop
+parse_message_number_done:
+        lda selected_message
+        rts
+parse_message_number_invalid:
+        stz selected_message
+        lda #$00
+        rts
+
+; Print A as an unsigned decimal byte.
+print_decimal_byte:
+        sta decimal_value
+        stz decimal_hundreds
+        stz decimal_tens
+print_decimal_hundreds:
+        lda decimal_value
+        cmp #100
+        bcc print_decimal_tens
+        sec
+        sbc #100
+        sta decimal_value
+        inc decimal_hundreds
+        bra print_decimal_hundreds
+print_decimal_tens:
+        lda decimal_value
+        cmp #10
+        bcc print_decimal_emit
+        sec
+        sbc #10
+        sta decimal_value
+        inc decimal_tens
+        bra print_decimal_tens
+print_decimal_emit:
+        lda decimal_hundreds
+        beq print_decimal_no_hundreds
+        clc
+        adc #'0'
+        jsr put_char
+        lda decimal_tens
+        clc
+        adc #'0'
+        jsr put_char
+        bra print_decimal_ones
+print_decimal_no_hundreds:
+        lda decimal_tens
+        beq print_decimal_ones
+        clc
+        adc #'0'
+        jsr put_char
+print_decimal_ones:
+        lda decimal_value
+        clc
+        adc #'0'
+        jsr put_char
+        rts
+
+; Delete one message by scratching its individual DOS file.
+delete_message:
+        jsr scan_messages
+        lda max_message
+        beq no_messages
+        lda #<delete_prompt
+        ldy #>delete_prompt
+        jsr print_string
+        lda #$03
+        sta input_limit
+        lda #<linebuf
+        ldy #>linebuf
+        jsr read_line
+        jsr parse_message_number
+        beq delete_return
+        lda selected_message
+        cmp max_message
+        bcc delete_confirm
+        beq delete_confirm
+        bra no_such_message
+delete_confirm:
+        lda selected_message
+        sta message_number
+        jsr open_message_read
+        bcs no_such_message
+        lda #$02
+        jsr CLOSE
+        lda #<delete_confirm_prompt
+        ldy #>delete_confirm_prompt
+        jsr print_string
+        jsr get_key_blocking
+        cmp #'Y'
+        beq delete_confirm_yes
+        cmp #'y'
+        bne delete_return
+delete_confirm_yes:
+        lda #$02
+        sta file_mode
+        jsr build_message_name
+        ; DOS command channel: S:+MSG0nnn
+        lda #'S'
+        sta dos_command
+        lda #':'
+        sta dos_command+1
+        ldx #$00
+delete_copy_name:
+        lda message_name,x
+        sta dos_command+2,x
+        inx
+        cpx #$08
+        bne delete_copy_name
+        lda #$0a
+        ldx #<dos_command
+        ldy #>dos_command
         jsr SETNAM
-        lda #$02          ; logical file 2 (avoid X16 magic channels 0/1)
+        lda #$0f
         ldx #$08
-        ldy #$00          ; secondary address 0 opens the file for input
+        ldy #$0f
         jsr SETLFS
         jsr OPEN
-        bcs no_messages
-        ldx #$02
-        jsr CHKIN
-        bcs read_channel_error
+        bcs delete_failed
+        ldx #$0f
+        jsr CHKOUT
+        bcs delete_failed_close
+        ldx #$00
+delete_send_command:
+        lda dos_command,x
+        jsr CHROUT
+        inx
+        cpx #$0a
+        bne delete_send_command
+        jsr CLRCHN
+        lda #$0f
+        jsr CLOSE
+        lda #<message_deleted
+        ldy #>message_deleted
+        jsr print_string
+        jsr scan_messages
+        rts
+delete_failed_close:
+        jsr CLRCHN
+        lda #$0f
+        jsr CLOSE
+delete_failed:
+        lda #<delete_error
+        ldy #>delete_error
+        jsr print_string
+delete_return:
+        rts
+
+no_such_message:
+        lda #<bad_message_number
+        ldy #>bad_message_number
+        jsr print_string
+        rts
+
+no_messages:
+        lda #<empty_board
+        ldy #>empty_board
+        jsr print_string
+        rts
+
 read_file_loop:
         jsr CHRIN
         pha
         jsr READST
-        sta key           ; preserve the single status result
+        sta key
         lda key
-        and #$40          ; X16 reports EOF with the final byte
+        and #$40
         bne read_file_last_byte
         lda key
-        and #$02          ; timeout without EOF is a read error
+        and #$02
         bne read_file_error
         pla
         jsr put_char
@@ -342,7 +751,7 @@ read_file_loop:
 read_file_last_byte:
         pla
         jsr put_char
-        bra read_file_end
+        rts
 read_file_error:
         pla
         jsr CLRCHN
@@ -350,27 +759,6 @@ read_file_error:
         jsr CLOSE
         lda #<file_read_error
         ldy #>file_read_error
-        jsr print_string
-        rts
-read_file_end:
-        jsr CLRCHN
-        lda #$02
-        jsr CLOSE
-        lda #<read_done_text
-        ldy #>read_done_text
-        jsr print_string
-        rts
-read_channel_error:
-        jsr CLRCHN
-        lda #$02
-        jsr CLOSE
-        lda #<file_read_error
-        ldy #>file_read_error
-        jsr print_string
-        rts
-no_messages:
-        lda #<empty_board
-        ldy #>empty_board
         jsr print_string
         rts
 
@@ -519,62 +907,29 @@ write_file_char_ok:
         rts
 
 append_message:
+        lda max_message
+        cmp #$ff
+        beq message_limit_reached
+        inc max_message
+        lda max_message
+        sta message_number
         lda #<saving
         ldy #>saving
         jsr print_string
-        lda #MSGAPPEND_LEN
-        ldx #<msg_append_name
-        ldy #>msg_append_name
-        jsr SETNAM
-        lda #$02          ; logical file 2 (avoid X16 magic channels 0/1)
-        ldx #$08
-        ldy #$01          ; secondary address 1 opens the file for output
-        jsr SETLFS
-        jsr OPEN
-        bcc save_open_ok
-        ; The first post has no file to append to yet.  Create it in
-        ; write mode; this cannot overwrite an existing file.
-        lda #MSGCREATE_LEN
-        ldx #<msg_create_name
-        ldy #>msg_create_name
-        jsr SETNAM
-        lda #$02
-        ldx #$08
-        ldy #$01          ; secondary address 1 opens the file for output
-        jsr SETLFS
-        jsr OPEN
-        bcc save_created_ok
-        jmp save_open_failed
-save_created_ok:
-save_open_ok:
+        jsr open_message_write
+        bcs save_open_failed
         ldx #$02
         jsr CHKOUT
-        bcc save_channel_ok
-        jmp save_channel_error
-save_channel_ok:
-        ; Separate records, including older one-line posts, cleanly.
-        jsr write_file_crlf
-        bcs save_write_error
-        ; Store a readable record header before the body.
-        lda #<record_subject
-        ldy #>record_subject
-        jsr write_file_zstring
-        bcs save_write_error
+        bcs save_channel_error
         lda #<subjectbuf
         ldy #>subjectbuf
         jsr write_file_zstring
         bcs save_write_error
         jsr write_file_crlf
         bcs save_write_error
-        lda #<record_from
-        ldy #>record_from
-        jsr write_file_zstring
-        bcs save_write_error
         lda #<handle
         ldy #>handle
         jsr write_file_zstring
-        bcs save_write_error
-        jsr write_file_crlf
         bcs save_write_error
         jsr write_file_crlf
         bcs save_write_error
@@ -590,20 +945,13 @@ write_body:
         beq write_eol
         jsr CHROUT
         jsr READST
-        and #$01          ; bit 0 = write timeout
+        and #$01
         bne save_write_error
         jsr advance_msgptr
         bra write_body
 write_eol:
         jsr write_file_crlf
         bcs save_write_error
-        lda #<record_separator
-        ldy #>record_separator
-        jsr write_file_zstring
-        bcs save_write_error
-        jsr write_file_crlf
-        bcs save_write_error
-        inc message_number
         jsr CLRCHN
         lda #$02
         jsr CLOSE
@@ -615,13 +963,16 @@ save_write_error:
         jsr CLRCHN
         lda #$02
         jsr CLOSE
+        dec max_message
         jmp save_write_failed
 save_channel_error:
         jsr CLRCHN
         lda #$02
         jsr CLOSE
+        dec max_message
         jmp save_channel_failed
 save_open_failed:
+        dec max_message
         lda #<open_error
         ldy #>open_error
         jsr print_string
@@ -634,6 +985,11 @@ save_channel_failed:
 save_write_failed:
         lda #<write_error
         ldy #>write_error
+        jsr print_string
+        rts
+message_limit_reached:
+        lda #<message_limit_text
+        ldy #>message_limit_text
         jsr print_string
         rts
 banner:
@@ -665,7 +1021,7 @@ menu_text:
         .byte $0d,$0a
         .text "  2. pOST A MESSAGE"
         .byte $0d,$0a
-        .text "  3. lOG OFF"
+        .text "  3. dELETE A MESSAGE"\n        .byte $0d,$0a\n        .text "  4. lOG OFF"
         .byte $0d,$0a,$0d,$0a
         .text "sELECTION: "
         .byte 0
@@ -692,8 +1048,7 @@ record_date:
 record_time:
         .text "  tIME: "
         .byte 0
-reading:
-        .byte $0d,$0a
+list_number_prefix:\n        .text "#"\n        .byte 0\nlist_subject_prefix:\n        .text "  " \n        .byte 0\nlist_from_prefix:\n        .text "  FROM: " \n        .byte 0\nselect_message_prompt:\n        .byte $0d,$0a\n        .text "READ NUMBER (0=BACK): " \n        .byte 0\ndelete_prompt:\n        .byte $0d,$0a\n        .text "DELETE NUMBER (0=BACK): " \n        .byte 0\ndelete_confirm_prompt:\n        .byte $0d,$0a\n        .text "DELETE THIS MESSAGE? (Y/N): " \n        .byte 0\nmessage_deleted:\n        .text "MESSAGE DELETED."\n        .byte $0d,$0a\n        .byte 0\ndelete_error:\n        .text "DOS DELETE FAILED."\n        .byte $0d,$0a\n        .byte 0\nbad_message_number:\n        .text "INVALID OR MISSING MESSAGE NUMBER."\n        .byte $0d,$0a\n        .byte 0\nmessage_limit_text:\n        .text "MESSAGE LIMIT REACHED (255)."\n        .byte $0d,$0a\n        .byte 0\nreading:\n        .byte $0d,$0a
         .text "--- message board ---"
         .byte $0d,$0a
         .byte 0
@@ -736,12 +1091,4 @@ goodbye:
         .byte 0
 message_buffer = $2200
 
-msg_filename:
-        .text "bbsmsg.txt"
-MSGNAME_LEN = *-msg_filename
-msg_append_name:
-        .text "bbsmsg.txt,s,a"
-MSGAPPEND_LEN = *-msg_append_name
-msg_create_name:
-        .text "bbsmsg.txt,s,w"
-MSGCREATE_LEN = *-msg_create_name
+message_name_template:\n        .text "+MSG0000,s,r"\n
