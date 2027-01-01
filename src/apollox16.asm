@@ -47,6 +47,11 @@ editor_remaining = $14
 edit_line_number = $15
 case_mode = $16
 editor_buffer = $4000
+carry_buffer = $5000
+carry_pending = $18
+carry_len = $19
+wrap_mode = $1a
+wrap_split = $1b
 file_mode = $21b9
 max_message = $0b
 scan_message = $0c
@@ -160,6 +165,9 @@ clear_screen:
 compose_message:
         stz line_count
         stz case_mode
+        stz carry_pending
+        lda #$01
+        sta wrap_mode
         lda #<subject_prompt
         ldy #>subject_prompt
         jsr print_string
@@ -213,6 +221,8 @@ compose_not_edit:
         beq compose_uppercase
         cmp #'K'
         beq compose_lowercase
+        cmp #'W'
+        beq compose_toggle_wrap
         cmp #'C'
         beq compose_next_line
         bra compose_store_line
@@ -222,7 +232,12 @@ compose_uppercase:
         bra compose_next_line
 compose_lowercase:
         stz case_mode
-        bra compose_next_line
+        jmp compose_next_line
+compose_toggle_wrap:
+        lda wrap_mode
+        eor #$01
+        sta wrap_mode
+        jmp compose_next_line
 compose_store_line:
         ldy #$00
 compose_store_line_loop:
@@ -350,6 +365,7 @@ compose_done:
         rts
 compose_cancel:
         stz line_count
+        stz carry_pending
         rts
 
 ; Convert fixed 81-byte editor slots to CR/LF-delimited message_buffer.
@@ -464,6 +480,24 @@ read_line:
         sta ptr
         sty ptr+1
         stz idx
+        lda input_limit
+        cmp #$50
+        bne read_wait
+        lda carry_pending
+        beq read_wait
+        stz carry_pending
+        ldy #$00
+read_prefill_loop:
+        lda carry_buffer,y
+        beq read_prefill_done
+        sta (ptr),y
+        phy
+        jsr put_char
+        ply
+        iny
+        bra read_prefill_loop
+read_prefill_done:
+        sty idx
 read_wait:
         jsr get_key
         beq read_wait
@@ -502,7 +536,53 @@ read_case_ready:
         lda input_limit
         cmp #$50
         bne read_wait
+        lda line_count
+        cmp #$2b
+        bcs read_finish
+        jsr wrap_message_line
         jmp read_finish
+; If enabled, move the last partial word to the next editor line.
+; The current line remains in the caller's input buffer; carry_buffer is
+; preloaded by the next read_line call.
+wrap_message_line:
+        lda wrap_mode
+        beq wrap_message_done
+        ldy idx
+        dey
+wrap_message_find_space:
+        lda (ptr),y
+        cmp #' '
+        beq wrap_message_space
+        dey
+        bpl wrap_message_find_space
+        bra wrap_message_done
+wrap_message_space:
+        cpy #$00
+        beq wrap_message_done
+        sty wrap_split
+        iny
+        ldx #$00
+wrap_message_copy_tail:
+        cpy idx
+        beq wrap_message_tail_done
+        lda (ptr),y
+        sta carry_buffer,x
+        inx
+        iny
+        bra wrap_message_copy_tail
+wrap_message_tail_done:
+        lda #$00
+        sta carry_buffer,x
+        stx carry_len
+        lda #$01
+        sta carry_pending
+        ldy wrap_split
+        lda #$00
+        sta (ptr),y
+        sty idx
+wrap_message_done:
+        rts
+
 read_backspace:
         lda idx
         beq read_wait
@@ -1327,7 +1407,7 @@ editor_help:
         .byte $0d,$0a
         .text "!L LIST  !E EDIT LINE  !C CONTINUE"
         .byte $0d,$0a
-        .text "!S SEND  !A ABORT  !U UPPERCASE  !K LOWERCASE"
+        .text "!S SEND  !A ABORT  !U UPPERCASE  !K LOWERCASE  !W WRAP"
         .byte $0d,$0a
         .byte 0
 editor_list_header:
