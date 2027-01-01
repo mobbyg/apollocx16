@@ -296,6 +296,9 @@ read_wait:
         inc idx
         lda key
         jsr put_char
+        lda idx
+        cmp input_limit
+        bcs read_done
         bra read_wait
 read_backspace:
         lda idx
