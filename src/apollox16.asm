@@ -1032,6 +1032,58 @@ delete_message:
         bne delete_has_items
         jmp no_messages
 delete_has_items:
+        ; Show the actual stored messages before asking which one to delete.
+        lda #<reading
+        ldy #>reading
+        jsr print_string
+        lda #$01
+        sta scan_message
+delete_list_loop:
+        lda scan_message
+        cmp max_message
+        bcc delete_list_open
+        beq delete_list_open
+        jmp delete_list_done
+delete_list_open:
+        lda scan_message
+        sta message_number
+        jsr open_message_read
+        bcs delete_list_next
+        ldx #$02
+        jsr CHKIN
+        bcs delete_list_close
+        jsr read_message_line
+        bcs delete_list_close
+        lda #<list_number_prefix
+        ldy #>list_number_prefix
+        jsr print_string
+        lda scan_message
+        jsr print_decimal_byte
+        lda #<list_subject_prefix
+        ldy #>list_subject_prefix
+        jsr print_string
+        lda #<linebuf
+        ldy #>linebuf
+        jsr print_string
+        jsr read_message_line
+        bcs delete_list_close
+        lda #<list_from_prefix
+        ldy #>list_from_prefix
+        jsr print_string
+        lda #<linebuf
+        ldy #>linebuf
+        jsr print_string
+        lda #<crlf
+        ldy #>crlf
+        jsr print_string
+delete_list_close:
+        jsr CLRCHN
+        lda #$02
+        jsr CLOSE
+delete_list_next:
+        inc scan_message
+        bne delete_list_loop
+delete_list_done:
         lda #<delete_prompt
         ldy #>delete_prompt
         jsr print_string
