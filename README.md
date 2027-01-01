@@ -23,6 +23,9 @@ The program uses the X16 KERNAL for the local text console and SD-card file acce
 
 ## Current functions
 
+- Loads the editable `-START`, `-WELCOME`, and `-GOODBYE` screens from SD-card files.
+- Loads the main, message, file, news, and SysOp menu screens from SD-card files. Message-menu choices connect to the current read/list/post functions; file, news, and SysOp menus are currently display-only.
+- The first loader currently selects the `.PET` variants. ANSI/PET terminal negotiation and MCI expansion/pagination are not implemented yet.
 - Handle prompt for each caller.
 - Subject entry and an Apollo-style 44-line message editor. Editor commands: `!L` list lines, `!E` edit a numbered line, `!C` continue, `!S` send, `!A` abort, `!U` uppercase input, `!K` lowercase input, and `!W` toggle word wrapping.
 - Input automatically continues on a new body line at the 80-character line limit; characters typed after the boundary are not discarded.
@@ -36,7 +39,7 @@ The program uses the X16 KERNAL for the local text console and SD-card file acce
 
 The native message store currently supports up to 255 messages at once, numbered 1 through 255. Message files use sequential KERNAL channels (not binary LOAD/SAVE channels). Listing and deletion show the stored message numbers, and a new post reuses the first free number so deleting a message frees a slot. Deletion checks the CMDR-DOS command-channel status instead of trusting OPEN alone. The old `BBSMSG.TXT` archive is preserved as a read-only legacy view; it is not silently discarded or rewritten.
 
-The initial menu/screen, MCI, user-field and access-level design is recorded in [the BBS runtime specification](docs/bbs-runtime-spec.md). The display-file interpreter and BASIC command layer are the next runtime pieces to implement.
+The menu/screen, MCI, user-field and access-level design is recorded in [the BBS runtime specification](docs/bbs-runtime-spec.md). The next runtime pieces are MCI expansion and pagination, terminal-mode selection, then the BASIC command layer and user/access records.
 
 This is still a native X16 implementation, not a complete port of every Apollo64 subsystem. It does not yet implement password accounts, multiple message bases, file transfers, or automatic modem answering. The current UART path is a raw serial session; the emulator's modem/connection setup must establish the serial connection before a caller can use the board.
 
