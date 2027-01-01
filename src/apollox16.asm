@@ -39,7 +39,16 @@ stamp_hour = $21b3
 stamp_minute = $21b4
 stamp_second = $21b5
 decimal_value = $21b6
-decimal_tens = $21b7\ndecimal_hundreds = $21b8\nfile_mode = $21b9\nmax_message = $0b\nscan_message = $0c\nselected_message = $0d\ndigit_value = $0e\nfile_char = $0f\nmessage_name = $21c0\ndos_command = $21d0
+decimal_tens = $21b7
+decimal_hundreds = $21b8
+file_mode = $21b9
+max_message = $0b
+scan_message = $0c
+selected_message = $0d
+digit_value = $0e
+file_char = $0f
+message_name = $21c0
+dos_command = $21d0
 
 * = $0801
         .word basic_end
@@ -338,7 +347,16 @@ scan_messages_next:
 ; Build +MSG0nnn plus the requested DOS suffix.
 ; file_mode: 0 = ,s,r; 1 = ,s,w; 2 = bare name for scratch.
 build_message_name:
-        lda message_number
+        lda #'+'
+        sta message_name
+        lda #'M'
+        sta message_name+1
+        lda #'S'
+        sta message_name+2
+        lda #'G'
+        sta message_name+3
+        lda #'0'
+        sta message_name+4
         sta decimal_value
         stz decimal_tens
         stz decimal_hundreds
@@ -513,7 +531,8 @@ list_messages_close:
         jsr CLOSE
 list_messages_next:
         inc scan_message
-        bra list_messages_loop
+        bne list_messages_loop
+        bra list_messages_prompt
 list_messages_prompt:
         lda #<select_message_prompt
         ldy #>select_message_prompt
@@ -1021,7 +1040,9 @@ menu_text:
         .byte $0d,$0a
         .text "  2. pOST A MESSAGE"
         .byte $0d,$0a
-        .text "  3. dELETE A MESSAGE"\n        .byte $0d,$0a\n        .text "  4. lOG OFF"
+        .text "  3. dELETE A MESSAGE"
+        .byte $0d,$0a
+        .text "  4. lOG OFF"
         .byte $0d,$0a,$0d,$0a
         .text "sELECTION: "
         .byte 0
@@ -1048,7 +1069,45 @@ record_date:
 record_time:
         .text "  tIME: "
         .byte 0
-list_number_prefix:\n        .text "#"\n        .byte 0\nlist_subject_prefix:\n        .text "  " \n        .byte 0\nlist_from_prefix:\n        .text "  FROM: " \n        .byte 0\nselect_message_prompt:\n        .byte $0d,$0a\n        .text "READ NUMBER (0=BACK): " \n        .byte 0\ndelete_prompt:\n        .byte $0d,$0a\n        .text "DELETE NUMBER (0=BACK): " \n        .byte 0\ndelete_confirm_prompt:\n        .byte $0d,$0a\n        .text "DELETE THIS MESSAGE? (Y/N): " \n        .byte 0\nmessage_deleted:\n        .text "MESSAGE DELETED."\n        .byte $0d,$0a\n        .byte 0\ndelete_error:\n        .text "DOS DELETE FAILED."\n        .byte $0d,$0a\n        .byte 0\nbad_message_number:\n        .text "INVALID OR MISSING MESSAGE NUMBER."\n        .byte $0d,$0a\n        .byte 0\nmessage_limit_text:\n        .text "MESSAGE LIMIT REACHED (255)."\n        .byte $0d,$0a\n        .byte 0\nreading:\n        .byte $0d,$0a
+list_number_prefix:
+        .text "#"
+        .byte 0
+list_subject_prefix:
+        .text "  " 
+        .byte 0
+list_from_prefix:
+        .text "  FROM: " 
+        .byte 0
+select_message_prompt:
+        .byte $0d,$0a
+        .text "READ NUMBER (0=BACK): " 
+        .byte 0
+delete_prompt:
+        .byte $0d,$0a
+        .text "DELETE NUMBER (0=BACK): " 
+        .byte 0
+delete_confirm_prompt:
+        .byte $0d,$0a
+        .text "DELETE THIS MESSAGE? (Y/N): " 
+        .byte 0
+message_deleted:
+        .text "MESSAGE DELETED."
+        .byte $0d,$0a
+        .byte 0
+delete_error:
+        .text "DOS DELETE FAILED."
+        .byte $0d,$0a
+        .byte 0
+bad_message_number:
+        .text "INVALID OR MISSING MESSAGE NUMBER."
+        .byte $0d,$0a
+        .byte 0
+message_limit_text:
+        .text "MESSAGE LIMIT REACHED (255)."
+        .byte $0d,$0a
+        .byte 0
+reading:
+        .byte $0d,$0a
         .text "--- message board ---"
         .byte $0d,$0a
         .byte 0
@@ -1091,4 +1150,5 @@ goodbye:
         .byte 0
 message_buffer = $2200
 
-message_name_template:\n        .text "+MSG0000,s,r"\n
+message_name_template:
+        .text "+MSG0000,s,r"
