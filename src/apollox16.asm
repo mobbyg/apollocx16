@@ -23,8 +23,8 @@ CHRIN      = $ffcf
 READST     = $ffb7
 
 ptr        = $02
-idx        = $04
-key        = $05
+idx        = $21e6
+key        = $21e7
 msgptr     = $06
 line_count = $08
 message_number = $21e0
