@@ -1055,6 +1055,14 @@ delete_message_exists:
 delete_confirm_yes:
         jsr scratch_message_file
         bcs delete_failed
+        ; Verify the target is actually gone; DOS may report command errors
+        ; through its status channel without failing KERNAL OPEN.
+        jsr open_message_read
+        bcs delete_confirm_deleted
+        lda #$02
+        jsr CLOSE
+        jmp delete_failed
+delete_confirm_deleted:
         lda #<message_deleted
         ldy #>message_deleted
         jsr print_string
