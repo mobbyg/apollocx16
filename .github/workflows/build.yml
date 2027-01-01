@@ -13,5 +13,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build with pinned 64tass
         run: make
-      - name: Verify PRG output
-        run: test -s build/apollox16.prg
+      - name: Package SD-card files
+        run: make sdcard
+      - name: Verify PRG and display assets
+        run: |
+          test -s build/apollox16.prg
+          test -s build/sdcard/APOLLOX16.PRG
+          test "$(find build/sdcard -maxdepth 1 -type f | wc -l)" -eq 17
+          test -s build/sdcard/-START.PET
+          test -s build/sdcard/+MMENU.PET
+          test -s build/sdcard/+MSGMENU.PET
