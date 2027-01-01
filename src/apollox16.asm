@@ -311,7 +311,9 @@ append_message:
         ldy #$02
         jsr SETLFS
         jsr OPEN
-        bcs save_failed
+        bcc save_open_ok
+        jmp save_failed
+save_open_ok:
         ldx #$02
         jsr CHKOUT
         bcs save_channel_error
@@ -362,7 +364,9 @@ write_eol:
         lda #$02
         jsr CLOSE
         jsr check_dos_status
-        bcs save_failed
+        bcc save_status_ok
+        jmp save_failed
+save_status_ok:
         lda #<saved
         ldy #>saved
         jsr print_string
