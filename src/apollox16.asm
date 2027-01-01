@@ -320,32 +320,46 @@ write_handle:
         lda handle,y
         beq write_separator
         jsr CHROUT
+        bcs save_write_error
         iny
         bra write_handle
 write_separator:
         lda #':'
         jsr CHROUT
+        bcs save_write_error
         lda #' '
         jsr CHROUT
+        bcs save_write_error
         ldy #$00
 write_body:
         lda linebuf,y
         beq write_eol
         jsr CHROUT
+        bcs save_write_error
         iny
         bra write_body
 write_eol:
         lda #$0d
         jsr CHROUT
+        bcs save_write_error
         lda #$0a
         jsr CHROUT
+        bcs save_write_error
+        ; CMDR-DOS reports some disk errors only on its status channel.
         jsr CLRCHN
         lda #$02
         jsr CLOSE
+        jsr check_dos_status
+        bcs save_failed
         lda #<saved
         ldy #>saved
         jsr print_string
         rts
+save_write_error:
+        jsr CLRCHN
+        lda #$02
+        jsr CLOSE
+        bra save_failed
 save_channel_error:
         jsr CLRCHN
         lda #$02
@@ -354,6 +368,49 @@ save_failed:
         lda #<save_error
         ldy #>save_error
         jsr print_string
+        rts
+
+; Read the CMDR-DOS status channel after closing a file.
+; A non-zero DOS error code is returned as carry set.
+check_dos_status:
+        lda #$00
+        ldx #$00
+        ldy #$00
+        jsr SETNAM
+        lda #$0f
+        ldx #$08
+        ldy #$0f
+        jsr SETLFS
+        jsr OPEN
+        bcs dos_status_error
+        ldx #$0f
+        jsr CHKIN
+        bcs dos_status_close_error
+        jsr CHRIN             ; status code
+        cmp #$00
+        bne dos_status_bad
+        ; Drain the status text and trailing fields.
+dos_status_drain:
+        jsr CHRIN
+        cmp #$0d
+        bne dos_status_drain
+        jsr CLRCHN
+        lda #$0f
+        jsr CLOSE
+        clc
+        rts
+dos_status_bad:
+        jsr CLRCHN
+        lda #$0f
+        jsr CLOSE
+dos_status_error:
+        sec
+        rts
+dos_status_close_error:
+        jsr CLRCHN
+        lda #$0f
+        jsr CLOSE
+        sec
         rts
 
 banner:
