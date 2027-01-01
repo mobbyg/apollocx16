@@ -325,7 +325,8 @@ banner:
         .byte $0d,$0a
         .text "*    COMMANDER X16 EDITION     *"
         .byte $0d,$0a
-        .text "********************************", $0d,$0a,$0d,$0a
+        .text "********************************"
+        .byte $0d,$0a,$0d,$0a
         .text "A small board for the X16. Original Apollo spirit."
         .byte $0d,$0a,$0d,$0a
         .byte 0
@@ -337,7 +338,7 @@ welcome:
         .text "Welcome, "
         .byte 0
 crlf:
-        .text $0d,$0a
+        .byte $0d,$0a
         .byte 0
 menu_text:
         .byte $0d,$0a
@@ -375,7 +376,8 @@ saved:
         .byte $0d,$0a
         .byte 0
 save_error:
-        .text "Could not save message. Check SD card.",$0d,$0a
+        .text "Could not save message. Check SD card."
+        .byte $0d,$0a
         .byte 0
 goodbye:
         .byte $0d,$0a
