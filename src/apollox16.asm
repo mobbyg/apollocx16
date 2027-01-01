@@ -28,6 +28,7 @@ key        = $05
 msgptr     = $06
 line_count = $08
 message_number = $09
+input_limit = $0a
 handle     = $2100
 linebuf    = $2140
 subjectbuf = $21a0
@@ -62,6 +63,8 @@ start:
         lda #<ask_handle
         ldy #>ask_handle
         jsr print_string
+        lda #$20          ; handle storage is 32 bytes before linebuf
+        sta input_limit
         lda #<handle
         ldy #>handle
         jsr read_line
@@ -124,13 +127,15 @@ clear_screen:
         jsr CHROUT
         rts
 
-; Apollo-style message entry: subject plus up to eight 80-column lines.
+; Apollo-style message entry: subject plus up to 44 80-column lines.
 ; A blank body line ends the message.
 compose_message:
         stz line_count
         lda #<subject_prompt
         ldy #>subject_prompt
         jsr print_string
+        lda #$14          ; Apollo subjects are limited to 20 characters
+        sta input_limit
         lda #<subjectbuf
         ldy #>subjectbuf
         jsr read_line
@@ -141,6 +146,8 @@ compose_message:
         lda #>message_buffer
         sta msgptr+1
 compose_next_line:
+        lda #$50          ; body lines may use the full 80 columns
+        sta input_limit
         lda #<post_prompt
         ldy #>post_prompt
         jsr print_string
@@ -166,7 +173,7 @@ compose_line_end:
         jsr advance_msgptr
         inc line_count
         lda line_count
-        cmp #$08
+        cmp #$2c          ; original Apollo editor permits 44 lines
         bcc compose_next_line
 compose_done:
         lda #$00
@@ -259,7 +266,7 @@ read_wait:
         cmp #$7f
         beq read_backspace
         ldx idx
-        cpx #$50          ; 80-column terminal input limit
+        cpx input_limit   ; buffer-specific limit prevents adjacent-data overwrite
         bcs read_wait
         sta key
         ldy idx
