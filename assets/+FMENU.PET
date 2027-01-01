@@ -1,0 +1,10 @@
+APOLLO BBS - FILE MENU
+======================
+
+[L] List            List available files
+[D] Download        Download a file
+[U] Upload          Upload a file
+[N] New             List new files
+[Q] Quit            Return to the main menu
+
+Enter a command:
