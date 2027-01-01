@@ -171,7 +171,9 @@ compose_message:
         ldy #>subjectbuf
         jsr read_line
         lda subjectbuf
-        beq compose_cancel
+        bne compose_subject_ready
+        jmp compose_cancel
+compose_subject_ready:
         lda #<editor_buffer
         sta editor_ptr
         lda #>editor_buffer
@@ -189,18 +191,26 @@ compose_next_line:
         ldy #>linebuf
         jsr read_line
         lda linebuf
-        beq compose_done
+        bne compose_line_nonempty
+        jmp compose_done
+compose_line_nonempty:
         cmp #'!'
         bne compose_store_line
         lda linebuf+1
         cmp #'S'
-        beq compose_done
+        bne compose_not_send
+        jmp compose_done
+compose_not_send:
         cmp #'A'
-        beq compose_cancel
+        bne compose_not_abort
+        jmp compose_cancel
+compose_not_abort:
         cmp #'L'
         beq compose_list
         cmp #'E'
-        beq compose_edit
+        bne compose_not_edit
+        jmp compose_edit
+compose_not_edit:
         cmp #'U'
         beq compose_uppercase
         cmp #'K'
@@ -234,8 +244,10 @@ compose_store_line_done:
         sta editor_ptr+1
         lda line_count
         cmp #$2c
-        bcc compose_next_line
-        bra compose_done
+        bcs compose_max_lines
+        jmp compose_next_line
+compose_max_lines:
+        jmp compose_done
 
 compose_list:
         lda #<editor_list_header
@@ -295,7 +307,7 @@ compose_edit_invalid:
         lda #<editor_edit_error
         ldy #>editor_edit_error
         jsr print_string
-        bra compose_next_line
+        jmp compose_next_line
 compose_edit_find:
         lda #<editor_buffer
         sta editor_ptr
@@ -502,7 +514,7 @@ read_backspace:
         jsr put_char
         lda #$08
         jsr put_char
-        bra read_wait
+        jmp read_wait
 read_done:
         lda idx
         bne read_done_manual
