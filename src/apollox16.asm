@@ -666,6 +666,40 @@ print_decimal_ones:
         rts
 
 ; Delete one message by scratching its individual DOS file.
+; Scratch the file identified by message_number through CMDR-DOS.
+scratch_message_file:
+        lda #$02
+        sta file_mode
+        jsr build_message_name
+        lda #'S'
+        sta dos_command
+        lda #':'
+        sta dos_command+1
+        ldx #$00
+scratch_copy_name:
+        lda message_name,x
+        sta dos_command+2,x
+        inx
+        cpx #$08
+        bne scratch_copy_name
+        lda #$0a
+        ldx #<dos_command
+        ldy #>dos_command
+        jsr SETNAM
+        lda #$0f
+        ldx #$08
+        ldy #$0f
+        jsr SETLFS
+        jsr OPEN
+        bcs scratch_message_failed
+        lda #$0f
+        jsr CLOSE
+        clc
+        rts
+scratch_message_failed:
+        sec
+        rts
+
 delete_message:
         jsr scan_messages
         lda max_message
@@ -708,34 +742,8 @@ delete_message_exists:
         beq delete_confirm_yes
         jmp delete_return
 delete_confirm_yes:
-        lda #$02
-        sta file_mode
-        jsr build_message_name
-        ; DOS command channel: S:+MSG0nnn
-        lda #'S'
-        sta dos_command
-        lda #':'
-        sta dos_command+1
-        ldx #$00
-delete_copy_name:
-        lda message_name,x
-        sta dos_command+2,x
-        inx
-        cpx #$08
-        bne delete_copy_name
-        lda #$0a
-        ldx #<dos_command
-        ldy #>dos_command
-        jsr SETNAM
-        lda #$0f
-        ldx #$08
-        ldy #$0f
-        jsr SETLFS
-        ; Opening logical file 15 with the DOS command as its name executes S:.
-        jsr OPEN
+        jsr scratch_message_file
         bcs delete_failed
-        lda #$0f
-        jsr CLOSE
         lda #<message_deleted
         ldy #>message_deleted
         jsr print_string
@@ -1028,12 +1036,14 @@ save_write_error:
         jsr CLRCHN
         lda #$02
         jsr CLOSE
+        jsr scratch_message_file
         dec max_message
         jmp save_write_failed
 save_channel_error:
         jsr CLRCHN
         lda #$02
         jsr CLOSE
+        jsr scratch_message_file
         dec max_message
         jmp save_channel_failed
 save_open_failed:
