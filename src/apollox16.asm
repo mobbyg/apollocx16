@@ -308,7 +308,7 @@ append_message:
         jsr SETNAM
         lda #$02          ; logical file 2 (avoid X16 magic channels 0/1)
         ldx #$08
-        ldy #$02
+        ldy #$01          ; secondary address 1 opens the file for output
         jsr SETLFS
         jsr OPEN
         bcc save_open_ok
@@ -320,7 +320,7 @@ append_message:
         jsr SETNAM
         lda #$02
         ldx #$08
-        ldy #$02
+        ldy #$01          ; secondary address 1 opens the file for output
         jsr SETLFS
         jsr OPEN
         bcc save_created_ok
