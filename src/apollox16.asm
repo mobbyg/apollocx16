@@ -722,16 +722,16 @@ build_digits:
         beq build_name_bare
         lda #','
         sta message_name+8
-        lda #'s'
+        lda #'S'
         sta message_name+9
         lda #','
         sta message_name+10
         lda file_mode
         beq build_name_read
-        lda #'w'
+        lda #'W'
         bra build_name_suffix
 build_name_read:
-        lda #'r'
+        lda #'R'
 build_name_suffix:
         sta message_name+11
         rts
@@ -747,7 +747,7 @@ open_message_read:
         jsr SETNAM
         lda #$02
         ldx #$08
-        ldy #$00
+        ldy #$02          ; sequential read channel, not LOAD mode
         jsr SETLFS
         jsr OPEN
         rts
@@ -762,7 +762,7 @@ open_message_write:
         jsr SETNAM
         lda #$02
         ldx #$08
-        ldy #$01
+        ldy #$02          ; sequential channel; ,S,W selects write mode
         jsr SETLFS
         jsr OPEN
         rts
@@ -1169,7 +1169,7 @@ read_legacy_archive:
         jsr SETNAM
         lda #$02
         ldx #$08
-        ldy #$00
+        ldy #$02          ; sequential text-file input
         jsr SETLFS
         jsr OPEN
         bcs legacy_archive_missing
