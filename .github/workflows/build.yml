@@ -1,0 +1,17 @@
+name: Build Commander X16 PRG
+
+on:
+  push:
+    branches: [native-x16]
+  pull_request:
+    branches: [native-x16]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build with pinned 64tass
+        run: make
+      - name: Verify PRG output
+        run: test -s build/apollox16.prg
