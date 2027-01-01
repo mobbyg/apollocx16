@@ -264,7 +264,7 @@ compose_list_loop:
         cmp line_count
         bcc compose_list_show
         beq compose_list_show
-        bra compose_next_line
+        jmp compose_next_line
 compose_list_show:
         lda edit_line_number
         jsr print_decimal_byte
@@ -521,7 +521,7 @@ read_done:
         lda ignore_empty_cr
         beq read_done_manual
         stz ignore_empty_cr
-        bra read_wait
+        jmp read_wait
 read_done_manual:
         stz ignore_empty_cr
 read_finish:
