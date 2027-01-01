@@ -320,31 +320,43 @@ write_handle:
         lda handle,y
         beq write_separator
         jsr CHROUT
-        bcs save_write_error
+        jsr READST
+        and #$01          ; bit 0 = write timeout
+        bne save_write_error
         iny
         bra write_handle
 write_separator:
         lda #':'
         jsr CHROUT
-        bcs save_write_error
+        jsr READST
+        and #$01          ; bit 0 = write timeout
+        bne save_write_error
         lda #' '
         jsr CHROUT
-        bcs save_write_error
+        jsr READST
+        and #$01          ; bit 0 = write timeout
+        bne save_write_error
         ldy #$00
 write_body:
         lda linebuf,y
         beq write_eol
         jsr CHROUT
-        bcs save_write_error
+        jsr READST
+        and #$01          ; bit 0 = write timeout
+        bne save_write_error
         iny
         bra write_body
 write_eol:
         lda #$0d
         jsr CHROUT
-        bcs save_write_error
+        jsr READST
+        and #$01          ; bit 0 = write timeout
+        bne save_write_error
         lda #$0a
         jsr CHROUT
-        bcs save_write_error
+        jsr READST
+        and #$01          ; bit 0 = write timeout
+        bne save_write_error
         ; CMDR-DOS reports some disk errors only on its status channel.
         jsr CLRCHN
         lda #$02
