@@ -46,7 +46,7 @@ editor_read_ptr = $12
 editor_remaining = $14
 edit_line_number = $15
 case_mode = $16
-editor_buffer = $3000
+editor_buffer = $4000
 file_mode = $21b9
 max_message = $0b
 scan_message = $0c
@@ -300,7 +300,8 @@ compose_edit_find:
         lda #>editor_buffer
         sta editor_ptr+1
         lda selected_message
-        dec a
+        sec
+        sbc #$01
         sta edit_line_number
         beq compose_edit_prompt
 compose_edit_offset:
@@ -326,7 +327,9 @@ compose_edit_prompt:
 compose_edit_copy:
         lda linebuf,y
         sta (editor_ptr),y
-        beq compose_next_line
+        bne compose_edit_more
+        jmp compose_next_line
+compose_edit_more:
         iny
         bra compose_edit_copy
 
@@ -466,10 +469,6 @@ read_wait:
         cpx input_limit   ; buffer-specific limit prevents adjacent-data overwrite
         bcs read_wait
         sta key
-        ldy idx
-        sta (ptr),y
-        inc idx
-        lda key
         lda case_mode
         beq read_case_ready
         lda key
@@ -480,7 +479,10 @@ read_wait:
         and #$df
         sta key
 read_case_ready:
+        ldy idx
         lda key
+        sta (ptr),y
+        inc idx
         jsr put_char
         lda idx
         cmp input_limit
