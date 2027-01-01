@@ -259,7 +259,7 @@ read_wait:
         cmp #$7f
         beq read_backspace
         ldx idx
-        cpx #$50
+        cpx #$4e          ; 78 chars: leave room for the two-column '> ' prompt
         bcs read_wait
         sta key
         ldy idx
@@ -664,11 +664,11 @@ menu_text:
         .byte 0
 subject_prompt:
         .byte $0d,$0a
-        .text "sUBJECT (80 CHARS): "
+        .text "sUBJ: "
         .byte 0
 post_prompt:
         .byte $0d,$0a
-        .text "mESSAGE LINE (80 CHARS, BLANK TO END): "
+        .text "> "
         .byte 0
 record_subject:
         .text "sUBJECT: "
