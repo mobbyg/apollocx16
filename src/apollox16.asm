@@ -54,6 +54,9 @@ wrap_mode = $1a
 wrap_split = $1b
 file_mode = $21b9
 cursor_active = $21e8
+display_len = $21e9
+display_ptr = $21ea
+display_status = $21ec
 ; Keep file-scan and file-I/O state out of KERNAL scratch zero page.
 ; OPEN/CHRIN/READST may use zero-page locations while touching the SD card.
 max_message = $21e1
@@ -82,9 +85,7 @@ start:
         stz message_number
         cli
         jsr clear_screen
-        lda #<banner
-        ldy #>banner
-        jsr print_string
+        jsr display_start_screen
         lda #<ask_handle
         ldy #>ask_handle
         jsr print_string
@@ -93,14 +94,16 @@ start:
         lda #<handle
         ldy #>handle
         jsr read_line
+        jsr display_welcome_screen
         jsr scan_messages
-        jsr show_menu
 
 main_menu:
-        lda #<menu_text
-        ldy #>menu_text
-        jsr print_string
+        jsr display_main_menu
         jsr get_key_blocking
+        cmp #'M'
+        beq menu_messages
+        cmp #'m'
+        beq menu_messages
         cmp #'1'
         beq menu_read
         cmp #'2'
@@ -109,6 +112,10 @@ main_menu:
         beq menu_delete
         cmp #'4'
         beq menu_legacy
+        cmp #'G'
+        beq menu_bye
+        cmp #'g'
+        beq menu_bye
         cmp #'5'
         beq menu_bye
         cmp #'Q'
@@ -116,6 +123,10 @@ main_menu:
         cmp #'q'
         beq menu_bye
         bra main_menu
+
+menu_messages:
+        jsr message_menu
+        jmp main_menu
 
 menu_read:
         jsr read_messages
@@ -137,9 +148,7 @@ menu_legacy:
         bra main_menu
 
 menu_bye:
-        lda #<goodbye
-        ldy #>goodbye
-        jsr print_string
+        jsr display_goodbye_screen
         jmp start
 
 ; Standard 1.8432 MHz UART clock: divisor 1 = 115200 baud, 8N1.
@@ -669,16 +678,130 @@ read_finish:
         jsr put_char
         rts
 
+; Display-file loader. A=filename length, X/Y=filename address.
+; Files are read from the SD-card root through sequential KERNAL channel 3.
+; A missing optional screen is non-fatal; the caller continues normally.
+display_file:
+        sta display_len
+        stx display_ptr
+        sty display_ptr+1
+        lda display_len
+        ldx display_ptr
+        ldy display_ptr+1
+        jsr SETNAM
+        lda #$03
+        ldx #$08
+        ldy #$02
+        jsr SETLFS
+        jsr OPEN
+        bcs display_file_missing
+        ldx #$03
+        jsr CHKIN
+        bcs display_file_close
+display_file_read:
+        jsr CHRIN
+        pha
+        jsr READST
+        sta display_status
+        and #$40
+        bne display_file_eof
+        lda display_status
+        and #$02
+        bne display_file_read_error
+        pla
+        jsr put_char
+        bra display_file_read
+display_file_eof:
+        pla
+        jsr CLRCHN
+        lda #$03
+        jsr CLOSE
+        clc
+        rts
+display_file_read_error:
+        pla
+        jsr CLRCHN
+        lda #$03
+        jsr CLOSE
+        sec
+        rts
+display_file_close:
+        jsr CLRCHN
+        lda #$03
+        jsr CLOSE
+display_file_missing:
+        sec
+        rts
+
+display_start_screen:
+        lda #display_start_name_end-display_start_name
+        ldx #<display_start_name
+        ldy #>display_start_name
+        jmp display_file
+
+display_welcome_screen:
+        lda #display_welcome_name_end-display_welcome_name
+        ldx #<display_welcome_name
+        ldy #>display_welcome_name
+        jmp display_file
+
+display_goodbye_screen:
+        lda #display_goodbye_name_end-display_goodbye_name
+        ldx #<display_goodbye_name
+        ldy #>display_goodbye_name
+        jmp display_file
+
+display_main_menu:
+        lda #display_main_menu_name_end-display_main_menu_name
+        ldx #<display_main_menu_name
+        ldy #>display_main_menu_name
+        jmp display_file
+
+display_message_menu:
+        lda #display_message_menu_name_end-display_message_menu_name
+        ldx #<display_message_menu_name
+        ldy #>display_message_menu_name
+        jmp display_file
+
+message_menu:
+message_menu_loop:
+        jsr display_message_menu
+        jsr get_key_blocking
+        cmp #'R'
+        beq message_menu_read
+        cmp #'r'
+        beq message_menu_read
+        cmp #'L'
+        beq message_menu_read
+        cmp #'l'
+        beq message_menu_read
+        cmp #'N'
+        beq message_menu_read
+        cmp #'n'
+        beq message_menu_read
+        cmp #'P'
+        beq message_menu_post
+        cmp #'p'
+        beq message_menu_post
+        cmp #'Q'
+        beq message_menu_done
+        cmp #'q'
+        beq message_menu_done
+        bra message_menu_loop
+message_menu_read:
+        jsr read_messages
+        bra message_menu_loop
+message_menu_post:
+        jsr compose_message
+        lda line_count
+        beq message_menu_loop
+        jsr append_message
+        bra message_menu_loop
+message_menu_done:
+        rts
+
 show_menu:
-        lda #<welcome
-        ldy #>welcome
-        jsr print_string
-        lda #<handle
-        ldy #>handle
-        jsr print_string
-        lda #<crlf
-        ldy #>crlf
-        jsr print_string
+        jsr display_main_menu
         rts
 
 ; Message storage uses one file per message: +MSG0001 through +MSG0255.
@@ -1619,6 +1742,21 @@ message_limit_reached:
         ldy #>message_limit_text
         jsr print_string
         rts
+display_start_name:
+        .text "-START.PET,S,R"
+display_start_name_end:
+display_welcome_name:
+        .text "-WELCOME.PET,S,R"
+display_welcome_name_end:
+display_goodbye_name:
+        .text "-GOODBYE.PET,S,R"
+display_goodbye_name_end:
+display_main_menu_name:
+        .text "+MMENU.PET,S,R"
+display_main_menu_name_end:
+display_message_menu_name:
+        .text "+MSGMENU.PET,S,R"
+display_message_menu_name_end:
 banner:
         .byte $0d,$0a
         .text "********************************"
