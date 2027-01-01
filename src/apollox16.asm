@@ -406,12 +406,6 @@ save_write_failed:
         ldy #>write_error
         jsr print_string
         rts
-save_dos_failed:
-        lda #<dos_error
-        ldy #>dos_error
-        jsr print_string
-        rts
-
 banner:
         .byte $0d,$0a
         .text "********************************"
