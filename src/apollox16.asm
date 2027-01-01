@@ -171,6 +171,8 @@ read_line:
 read_wait:
         jsr get_key
         beq read_wait
+        cmp #$0a
+        beq read_wait
         cmp #$0d
         beq read_done
         cmp #$08
