@@ -9,7 +9,7 @@ IER_DLM    = UART+1
 FCR        = UART+2
 LCR        = UART+3
 MCR        = UART+4
-LSR        = UART+5
+UART_LSR        = UART+5
 GETIN      = $ffe4
 CHROUT     = $ffd2
 SETLFS     = $ffba
@@ -135,7 +135,7 @@ put_char:
         pha
         ldx #$ff
 uart_wait_tx:
-        lda LSR
+        lda UART_LSR
         and #$20
         bne uart_tx_ready
         dex
@@ -154,7 +154,7 @@ local_output:
 get_key:
         jsr GETIN
         bne key_ready
-        lda LSR
+        lda UART_LSR
         and #$01
         beq key_none
         lda RBR_THR
