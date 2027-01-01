@@ -146,7 +146,7 @@ main_not_s:
         beq menu_bye
         cmp #'q'
         beq menu_bye
-        bra main_menu
+        jmp main_menu
 
 menu_messages:
         jsr message_menu
@@ -178,22 +178,24 @@ wait_menu_quit_done:
 
 menu_read:
         jsr read_messages
-        bra main_menu
+        jmp main_menu
 
 menu_post:
         jsr compose_message
         lda line_count
-        beq main_menu
+        bne menu_post_has_message
+        jmp main_menu
+menu_post_has_message:
         jsr append_message
-        bra main_menu
+        jmp main_menu
 
 menu_delete:
         jsr delete_message
-        bra main_menu
+        jmp main_menu
 
 menu_legacy:
         jsr read_legacy_archive
-        bra main_menu
+        jmp main_menu
 
 menu_bye:
         jsr display_goodbye_screen
