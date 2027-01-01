@@ -1,0 +1,11 @@
+APOLLO BBS - SYSOP MENU
+=======================
+
+[U] Users           Manage user accounts
+[L] Levels          Manage custom access levels
+[F] Flags           Configure access flags
+[M] Message Bases   Manage message bases
+[N] News            Edit news and bulletins
+[Q] Quit            Return to the main menu
+
+Enter a command:
