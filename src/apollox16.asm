@@ -240,13 +240,13 @@ read_messages:
         ldx #<msg_filename
         ldy #>msg_filename
         jsr SETNAM
-        lda #$01
+        lda #$02          ; logical file 2 (avoid X16 magic channels 0/1)
         ldx #$08
         ldy #$02
         jsr SETLFS
         jsr OPEN
         bcs no_messages
-        ldx #$01
+        ldx #$02
         jsr CHKIN
         bcs read_channel_error
 read_file_loop:
@@ -261,7 +261,7 @@ read_file_loop:
 read_file_end:
         pla
         jsr CLRCHN
-        lda #$01
+        lda #$02
         jsr CLOSE
         lda #<read_done_text
         ldy #>read_done_text
@@ -269,7 +269,7 @@ read_file_end:
         rts
 read_channel_error:
         jsr CLRCHN
-        lda #$01
+        lda #$02
         jsr CLOSE
         lda #<file_read_error
         ldy #>file_read_error
@@ -289,13 +289,13 @@ append_message:
         ldx #<msg_append_name
         ldy #>msg_append_name
         jsr SETNAM
-        lda #$01
+        lda #$02          ; logical file 2 (avoid X16 magic channels 0/1)
         ldx #$08
         ldy #$02
         jsr SETLFS
         jsr OPEN
         bcs save_failed
-        ldx #$01
+        ldx #$02
         jsr CHKOUT
         bcs save_channel_error
         ldy #$00
@@ -323,7 +323,7 @@ write_eol:
         lda #$0a
         jsr CHROUT
         jsr CLRCHN
-        lda #$01
+        lda #$02
         jsr CLOSE
         lda #<saved
         ldy #>saved
@@ -331,7 +331,7 @@ write_eol:
         rts
 save_channel_error:
         jsr CLRCHN
-        lda #$01
+        lda #$02
         jsr CLOSE
 save_failed:
         lda #<save_error
