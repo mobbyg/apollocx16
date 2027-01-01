@@ -703,16 +703,15 @@ display_file_read:
         pha
         jsr READST
         sta display_status
-        and #$40
-        bne display_file_eof
-        lda display_status
         and #$02
         bne display_file_read_error
         pla
         jsr put_char
+        lda display_status
+        and #$40
+        bne display_file_eof
         bra display_file_read
 display_file_eof:
-        pla
         jsr CLRCHN
         lda #$03
         jsr CLOSE
