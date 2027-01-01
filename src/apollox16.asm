@@ -104,6 +104,18 @@ main_menu:
         beq menu_messages
         cmp #'m'
         beq menu_messages
+        cmp #'F'
+        beq menu_files
+        cmp #'f'
+        beq menu_files
+        cmp #'N'
+        beq menu_news
+        cmp #'n'
+        beq menu_news
+        cmp #'S'
+        beq menu_sysop
+        cmp #'s'
+        beq menu_sysop
         cmp #'1'
         beq menu_read
         cmp #'2'
@@ -127,6 +139,30 @@ main_menu:
 menu_messages:
         jsr message_menu
         jmp main_menu
+
+; These sections are display-only until their command handlers are added.
+; Q always returns cleanly to the main menu.
+menu_files:
+        jsr display_file_menu
+        jsr wait_menu_quit
+        jmp main_menu
+menu_news:
+        jsr display_news_menu
+        jsr wait_menu_quit
+        jmp main_menu
+menu_sysop:
+        jsr display_sysop_menu
+        jsr wait_menu_quit
+        jmp main_menu
+
+wait_menu_quit:
+        jsr get_key_blocking
+        cmp #'Q'
+        beq wait_menu_quit_done
+        cmp #'q'
+        bne wait_menu_quit
+wait_menu_quit_done:
+        rts
 
 menu_read:
         jsr read_messages
@@ -760,6 +796,24 @@ display_message_menu:
         lda #display_message_menu_name_end-display_message_menu_name
         ldx #<display_message_menu_name
         ldy #>display_message_menu_name
+        jmp display_file
+
+display_file_menu:
+        lda #display_file_menu_name_end-display_file_menu_name
+        ldx #<display_file_menu_name
+        ldy #>display_file_menu_name
+        jmp display_file
+
+display_news_menu:
+        lda #display_news_menu_name_end-display_news_menu_name
+        ldx #<display_news_menu_name
+        ldy #>display_news_menu_name
+        jmp display_file
+
+display_sysop_menu:
+        lda #display_sysop_menu_name_end-display_sysop_menu_name
+        ldx #<display_sysop_menu_name
+        ldy #>display_sysop_menu_name
         jmp display_file
 
 message_menu:
@@ -1756,6 +1810,15 @@ display_main_menu_name_end:
 display_message_menu_name:
         .text "+MSGMENU.PET,S,R"
 display_message_menu_name_end:
+display_file_menu_name:
+        .text "+FMENU.PET,S,R"
+display_file_menu_name_end:
+display_news_menu_name:
+        .text "+NEWS.PET,S,R"
+display_news_menu_name_end:
+display_sysop_menu_name:
+        .text "+SYSOP.PET,S,R"
+display_sysop_menu_name_end:
 banner:
         .byte $0d,$0a
         .text "********************************"
