@@ -53,6 +53,7 @@ carry_len = $19
 wrap_mode = $1a
 wrap_split = $1b
 file_mode = $21b9
+cursor_active = $21e8
 ; Keep file-scan and file-I/O state out of KERNAL scratch zero page.
 ; OPEN/CHRIN/READST may use zero-page locations while touching the SD card.
 max_message = $21e1
@@ -459,6 +460,21 @@ uart_tx_ready:
         pha
 local_output:
         pla
+        ldx cursor_active
+        beq local_output_plain
+        pha
+        lda #$14          ; EXTAPI blink_enable
+        ldx #$01          ; disable while CHROUT touches the cursor cell
+        jsr $feab
+        pla
+        jsr CHROUT
+        pha
+        lda #$14
+        ldx #$00          ; re-enable blinking during custom input
+        jsr $feab
+        pla
+        rts
+local_output_plain:
         jsr CHROUT
         rts
 
@@ -486,6 +502,11 @@ read_line:
         sta ptr
         sty ptr+1
         stz idx
+        lda #$01
+        sta cursor_active
+        lda #$14          ; EXTAPI blink_enable (X=0 enables)
+        ldx #$00
+        jsr $feab
         lda input_limit
         cmp #$50
         bne read_cursor_init
@@ -523,7 +544,10 @@ read_not_backspace1:
         jmp read_backspace
 read_not_backspace2:
         cmp #$7f
+        beq read_delete_key
+        cmp #$94          ; alternate PETSCII DEL from some keyboard paths
         bne read_not_delete
+read_delete_key:
         jmp read_backspace
 read_not_delete:
         ldx idx
@@ -632,6 +656,10 @@ read_has_chars:
         jmp read_wait
 read_done:
 read_finish:
+        stz cursor_active
+        lda #$14          ; disable cursor blink before final CHROUT calls
+        ldx #$01
+        jsr $feab
         ldy idx
         lda #$00
         sta (ptr),y
@@ -1069,16 +1097,18 @@ scratch_message_file:
         jsr build_message_name
         lda #'S'
         sta dos_command
-        lda #':'
+        lda #'0'           ; Apollo's original DOS command is S0:filename
         sta dos_command+1
+        lda #':'
+        sta dos_command+2
         ldx #$00
 scratch_copy_name:
         lda message_name,x
-        sta dos_command+2,x
+        sta dos_command+3,x
         inx
         cpx #$08
         bne scratch_copy_name
-        lda #$0a
+        lda #$0b
         ldx #<dos_command
         ldy #>dos_command
         jsr SETNAM
