@@ -32,13 +32,13 @@ Account records remain the original 18-field, CR-delimited `+USERLOG` records. A
 The SysOp menu includes the original user-record editor, user zap, feedback and system-log review/clear, file creation/read, DOS commands, and system-disk Punter upload/download. Some original commands are still not ported: RTC/date and time handling, credit accounting, the complete baud-rate workflow, overlays, and remaining menu commands.
 
 CI assembles the CX16 modules and checks source contracts. The Punter paths, disk-format writes, terminal behavior, and full BBS session still require runtime testing in the Commander X16 emulator with the prepared Apollo data set.
-## SysOp configuration port
+## Standalone SysOp configuration
 
-The original `src/sysop.bas` configuration workflow is incorporated into the existing `INSTALL.BASL`; no additional BASIC source file is required. The CX16 editor retains the original message-base, catalog, file-area, command/access and miscellaneous settings, and reads/writes the original `+MESSAGE BASE`, `+HOLD`, `+CATALOGS`, `+CATALOGn` and `+CONFIG` formats.
+The original C64 configuration utility remains separate in `src/sysop.bas`. Its editor is deliberately not embedded in `INSTALL.BASL`: the BBS runtime and the standalone configuration program are separate original Apollo programs, and combining them exceeded the X16 BASIC program-memory budget. The X16 BBS still reads the existing `+CONFIG` file at startup. The standalone configuration utility itself has not yet been ported to X16.
 
-The editor uses the CX16 UART terminal input/output routines and CMDR-DOS file operations. The legacy drive selector is mapped to CMDR-DOS partition 0 or 1; C64 DOS initialization commands are discarded. File and backup operations use CMDR-DOS partition-qualified paths. The save path stages `+A64.NEW`, renames the previous file to a matching `.OLD` backup, installs the staged file, restores the backup if replacement fails, and recovers interrupted saves on the next attempt. User-record positioning is sequential rather than using the C64 drive's relative-record `P` command.
+`+MESSAGE BASE`, `+HOLD`, `+CATALOGS`, and the configured file areas continue to be read by the BBS startup path. The account editor, user zap, feedback/log handling, file creation/read, DOS commands, and system-disk Punter functions remain in the authenticated BBS SysOp menu.
 
-The editor is exposed from the authenticated menu only to account ID 1. Static CI verifies the source contracts; interactive configuration and disk-write behavior still require emulator testing against a prepared Apollo data set.
+`+MESSAGE BASE` and `+CONFIG` are existing Apollo data files; no replacement data format is introduced.
 
 ## UART1 driver
 
