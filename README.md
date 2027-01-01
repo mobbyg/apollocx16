@@ -24,14 +24,20 @@ The program uses the X16 KERNAL for the local text console and SD-card file acce
 ## Current functions
 
 - Handle prompt for each caller.
-- Read the shared message board from `BBSMSG.TXT`.
-- Post a message under the caller's handle; messages are appended to `BBSMSG.TXT` on the SD card.
+- Subject entry and an Apollo-style 44-line message editor. Editor commands: `!L` list lines, `!E` edit a numbered line, `!C` continue, `!S` send, `!A` abort, `!U` uppercase input, and `!K` lowercase input.
+- Input automatically continues on a new body line at the 80-character line limit; characters typed after the boundary are not discarded.
+- Each new message is stored as its own numbered file (`+MSG0001` through `+MSG0255`), with its subject, sender, timestamp, and body.
+- Read Messages scans the numbered files, displays a selectable list of message numbers, subjects, and senders, then opens the selected message.
+- Delete Message confirms and scratches the selected individual message file.
+- The previous `BBSMSG.TXT` file is left intact and can still be viewed through the Legacy Archive menu option.
 - Log off and return to the BBS start screen.
 - Local keyboard and UART1 input are polled.
 
-This is deliberately a small first board, not a claim that the entire Apollo64 feature set has been ported. It does not yet implement password accounts, multiple message bases, file transfers, or automatic modem answering. The current UART path is a raw serial session; the emulator's modem/connection setup must establish the serial connection before a caller can use the board.
+The native message store currently supports 255 numbered messages. Deleted gaps are skipped when listing, and the next post uses the next available number after the highest existing message. The old `BBSMSG.TXT` archive is preserved as a read-only legacy view; it is not silently discarded or rewritten.
 
-**Protect your SD card.** CMDR-DOS append mode is documented as having a risk of filesystem corruption. Back up the SD card before testing message posting.
+This is still a native X16 implementation, not a complete port of every Apollo64 subsystem. It does not yet implement password accounts, multiple message bases, file transfers, or automatic modem answering. The current UART path is a raw serial session; the emulator's modem/connection setup must establish the serial connection before a caller can use the board.
+
+**Protect your SD card.** CMDR-DOS append mode is documented as having a risk of filesystem corruption. New message files are created individually rather than appended to the old shared log. Back up the SD card before testing message posting or deletion.
 
 ## Source
 
