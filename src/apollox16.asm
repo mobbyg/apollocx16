@@ -754,6 +754,18 @@ open_message_read:
         ldy #$02          ; sequential read channel, not LOAD mode
         jsr SETLFS
         jsr OPEN
+        bcs open_message_read_failed
+        ; KERNAL OPEN sends the request; CMDR-DOS reports file-not-found
+        ; on channel 15. Carry from OPEN alone does not prove existence.
+        jsr check_dos_status
+        bcc open_message_read_ok
+open_message_read_failed:
+        lda #$02
+        jsr CLOSE
+        sec
+        rts
+open_message_read_ok:
+        clc
         rts
 
 open_message_write:
@@ -769,6 +781,59 @@ open_message_write:
         ldy #$02          ; sequential channel; ,S,W selects write mode
         jsr SETLFS
         jsr OPEN
+        bcs open_message_write_failed
+        jsr check_dos_status
+        bcc open_message_write_ok
+open_message_write_failed:
+        lda #$02
+        jsr CLOSE
+        sec
+        rts
+open_message_write_ok:
+        clc
+        rts
+
+; Read the drive status. OPEN's carry flag does not report ordinary DOS
+; file errors such as 62, FILE NOT FOUND.
+check_dos_status:
+        lda #$00
+        ldx #$00
+        ldy #$00
+        jsr SETNAM
+        lda #$0f
+        ldx #$08
+        ldy #$0f
+        jsr SETLFS
+        jsr OPEN
+        bcs check_dos_status_failed
+        ldx #$0f
+        jsr CHKIN
+        bcs check_dos_status_close_failed
+        jsr CHRIN
+        sta dos_status
+        jsr CHRIN
+        sta dos_status2
+check_dos_status_drain:
+        jsr CHRIN
+        cmp #$0d
+        bne check_dos_status_drain
+        jsr CLRCHN
+        lda #$0f
+        jsr CLOSE
+        lda dos_status
+        cmp #'0'
+        bne check_dos_status_failed
+        lda dos_status2
+        cmp #'0'
+        bne check_dos_status_failed
+        clc
+        rts
+check_dos_status_close_failed:
+        jsr CLRCHN
+        lda #$0f
+        jsr CLOSE
+check_dos_status_failed:
+        sec
         rts
 
 ; Read one CR/LF-delimited line from logical file 2 into linebuf.
