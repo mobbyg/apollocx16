@@ -91,9 +91,9 @@ main_menu:
         beq menu_post
         cmp #'3'
         beq menu_delete
-        cmp #'5'
+        cmp #'4'
         beq menu_legacy
-        cmp #'6'
+        cmp #'5'
         beq menu_bye
         cmp #'Q'
         beq menu_bye
@@ -1085,9 +1085,9 @@ menu_text:
         .byte $0d,$0a
         .text "  3. dELETE A MESSAGE"
         .byte $0d,$0a
-        .text "  5. lEGACY ARCHIVE"
+        .text "  4. lEGACY ARCHIVE"
         .byte $0d,$0a
-        .text "  6. lOG OFF"
+        .text "  5. lOG OFF"
         .byte $0d,$0a,$0d,$0a
         .text "sELECTION: "
         .byte 0
