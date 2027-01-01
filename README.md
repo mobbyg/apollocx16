@@ -37,7 +37,7 @@ The native message store currently supports 255 numbered messages. Deleted gaps 
 
 This is still a native X16 implementation, not a complete port of every Apollo64 subsystem. It does not yet implement password accounts, multiple message bases, file transfers, or automatic modem answering. The current UART path is a raw serial session; the emulator's modem/connection setup must establish the serial connection before a caller can use the board.
 
-**Protect your SD card.** CMDR-DOS append mode is documented as having a risk of filesystem corruption. New message files are created individually rather than appended to the old shared log. Back up the SD card before testing message posting or deletion.
+**Protect your SD card.** Back up the SD card before testing message posting or deletion; both create and scratch operations modify the filesystem.
 
 ## Source
 
