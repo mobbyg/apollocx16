@@ -318,51 +318,69 @@ save_failed:
         rts
 
 banner:
-        .text $0d,$0a
-        .text "********************************", $0d,$0a
-        .text "*          APOLLO BBS          *", $0d,$0a
-        .text "*    COMMANDER X16 EDITION     *", $0d,$0a
+        .byte $0d,$0a
+        .text "********************************"
+        .byte $0d,$0a
+        .text "*          APOLLO BBS          *"
+        .byte $0d,$0a
+        .text "*    COMMANDER X16 EDITION     *"
+        .byte $0d,$0a
         .text "********************************", $0d,$0a,$0d,$0a
-        .text "A small board for the X16. Original Apollo spirit.",$0d,$0a,$0d,$0a
+        .text "A small board for the X16. Original Apollo spirit."
+        .byte $0d,$0a,$0d,$0a
         .byte 0
 ask_handle:
         .text "HANDLE: "
         .byte 0
 welcome:
-        .text $0d,$0a,"Welcome, "
+        .byte $0d,$0a
+        .text "Welcome, "
         .byte 0
 crlf:
         .text $0d,$0a
         .byte 0
 menu_text:
-        .text $0d,$0a,"  1. Read messages"
-        .text $0d,$0a,"  2. Post a message"
-        .text $0d,$0a,"  3. Log off"
-        .text $0d,$0a,$0d,$0a,"Selection: "
+        .byte $0d,$0a
+        .text "  1. Read messages"
+        .byte $0d,$0a
+        .text "  2. Post a message"
+        .byte $0d,$0a
+        .text "  3. Log off"
+        .byte $0d,$0a,$0d,$0a
+        .text "Selection: "
         .byte 0
 post_prompt:
-        .text $0d,$0a,"Message (max 62 chars): "
+        .byte $0d,$0a
+        .text "Message (max 62 chars): "
         .byte 0
 reading:
-        .text $0d,$0a,"--- MESSAGE BOARD ---",$0d,$0a
+        .byte $0d,$0a
+        .text "--- MESSAGE BOARD ---"
+        .byte $0d,$0a
         .byte 0
 empty_board:
-        .text "No messages yet. Be the first to post!",$0d,$0a
+        .text "No messages yet. Be the first to post!"
+        .byte $0d,$0a
         .byte 0
 read_done_text:
-        .text $0d,$0a,"--- END ---",$0d,$0a
+        .byte $0d,$0a
+        .text "--- END ---"
+        .byte $0d,$0a
         .byte 0
 saving:
         .text "Saving... "
         .byte 0
 saved:
-        .text "Posted.",$0d,$0a
+        .text "Posted."
+        .byte $0d,$0a
         .byte 0
 save_error:
         .text "Could not save message. Check SD card.",$0d,$0a
         .byte 0
 goodbye:
-        .text $0d,$0a,"Thanks for calling Apollo. Goodbye.",$0d,$0a
+        .byte $0d,$0a
+        .text "Thanks for calling Apollo. Goodbye."
+        .byte $0d,$0a
         .byte 0
 msg_filename:
         .text "BBSMSG.TXT"
