@@ -8,6 +8,10 @@ TASS_SHA256 := 293d07eee73e0c6053fed60b65ed6f0559c7266f703b8ded92b25f2817c50ac8
 
 all: build/apollox16.prg
 
+ifeq ($(TASS),$(TASS_DIR)/64tass)
+all: $(TASS_DIR)/64tass
+endif
+
 build/apollox16.prg: src/apollox16.asm
 	mkdir -p build
 	"$(TASS)" --m65c02 -q --cbm-prg -Wall -Werror -o $@ $<
