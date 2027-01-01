@@ -260,7 +260,6 @@ read_file_loop:
         bra read_file_loop
 read_file_end:
         pla
-        pha
         jsr CLRCHN
         lda #$02
         jsr CLOSE
