@@ -594,9 +594,9 @@ parse_message_number_loop:
         sbc #'0'
         sta digit_value
         lda selected_message
-        asl
+        asl a
         sta decimal_value
-        asl
+        asl a
         asl
         clc
         adc decimal_value
