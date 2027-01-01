@@ -108,7 +108,9 @@ uart_init:
         rts
 
 clear_screen:
-        lda #$93
+        lda #$0e          ; PETSCII: switch to lowercase/uppercase character set
+        jsr CHROUT
+        lda #$93          ; clear screen
         jsr CHROUT
         rts
 
