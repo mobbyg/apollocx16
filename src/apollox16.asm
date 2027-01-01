@@ -71,6 +71,7 @@ start:
         sei
         jsr uart_init
         stz message_number
+        stz ignore_empty_cr
         cli
         jsr clear_screen
         lda #<banner
@@ -490,8 +491,7 @@ read_case_ready:
         bcc read_wait
         lda #$01
         sta ignore_empty_cr
-        jmp read_done_real
-        bra read_wait
+        jmp read_finish
 read_backspace:
         lda idx
         beq read_wait
@@ -505,13 +505,14 @@ read_backspace:
         bra read_wait
 read_done:
         lda idx
-        bne read_done_real
+        bne read_done_manual
         lda ignore_empty_cr
-        beq read_done_real
+        beq read_done_manual
         stz ignore_empty_cr
         bra read_wait
-read_done_real:
+read_done_manual:
         stz ignore_empty_cr
+read_finish:
         ldy idx
         lda #$00
         sta (ptr),y
