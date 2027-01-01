@@ -105,17 +105,29 @@ main_menu:
         cmp #'m'
         beq menu_messages
         cmp #'F'
-        beq menu_files
+        bne main_not_F
+        jmp menu_files
+main_not_F:
         cmp #'f'
-        beq menu_files
+        bne main_not_f
+        jmp menu_files
+main_not_f:
         cmp #'N'
-        beq menu_news
+        bne main_not_N
+        jmp menu_news
+main_not_N:
         cmp #'n'
-        beq menu_news
+        bne main_not_n
+        jmp menu_news
+main_not_n:
         cmp #'S'
-        beq menu_sysop
+        bne main_not_S
+        jmp menu_sysop
+main_not_S:
         cmp #'s'
-        beq menu_sysop
+        bne main_not_s
+        jmp menu_sysop
+main_not_s:
         cmp #'1'
         beq menu_read
         cmp #'2'
