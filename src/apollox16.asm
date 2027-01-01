@@ -500,6 +500,7 @@ read_prefill_loop:
         bra read_prefill_loop
 read_prefill_done:
         sty idx
+        jsr cursor_show
 read_wait:
         jsr get_key
         beq read_wait
@@ -507,6 +508,7 @@ read_wait:
         beq read_wait
         cmp #$0d
         bne read_not_enter
+        jsr cursor_clear
         jmp read_done
 read_not_enter:
         cmp #$08
@@ -540,6 +542,7 @@ read_case_ready:
         sta (ptr),y
         inc idx
         jsr put_char
+        jsr cursor_show
         lda idx
         cmp input_limit
         bcc read_wait
@@ -551,8 +554,10 @@ read_body_line:
         lda line_count
         cmp #$2b
         bcc read_wrap_allowed
+        jsr cursor_clear
         jmp read_finish
 read_wrap_allowed:
+        jsr cursor_clear
         jsr wrap_message_line
         jmp read_finish
 ; If enabled, move the last partial word to the next editor line.
@@ -612,11 +617,28 @@ wrap_message_tail_erased:
 wrap_message_done:
         rts
 
+; Draw a visible insertion marker, then return the terminal cursor to it.
+cursor_show:
+        lda #'_'
+        jsr put_char
+        lda #$08
+        jsr put_char
+        rts
+
+; Erase the marker while leaving the cursor at the insertion position.
+cursor_clear:
+        lda #' '
+        jsr put_char
+        lda #$08
+        jsr put_char
+        rts
+
 read_backspace:
         lda idx
         bne read_has_chars
         jmp read_wait
 read_has_chars:
+        jsr cursor_clear
         dec idx
         lda #$08
         jsr put_char
@@ -624,6 +646,7 @@ read_has_chars:
         jsr put_char
         lda #$08
         jsr put_char
+        jsr cursor_show
         jmp read_wait
 read_done:
 read_finish:
