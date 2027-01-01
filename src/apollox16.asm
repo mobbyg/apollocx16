@@ -597,7 +597,7 @@ parse_message_number_loop:
         asl a
         sta decimal_value
         asl a
-        asl
+        asl a
         clc
         adc decimal_value
         bcs parse_message_number_invalid
