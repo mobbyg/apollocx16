@@ -25,6 +25,8 @@ READST     = $ffb7
 ptr        = $02
 idx        = $04
 key        = $05
+msgptr     = $06
+line_count = $08
 handle     = $2100
 linebuf    = $2140
 
@@ -76,12 +78,9 @@ menu_read:
         bra main_menu
 
 menu_post:
-        lda #<post_prompt
-        ldy #>post_prompt
-        jsr print_string
-        lda #<linebuf
-        ldy #>linebuf
-        jsr read_line
+        jsr compose_message
+        lda line_count
+        beq main_menu
         jsr append_message
         bra main_menu
 
@@ -112,6 +111,54 @@ clear_screen:
         jsr CHROUT
         lda #$93          ; clear screen
         jsr CHROUT
+        rts
+
+; Apollo-style multiline message entry. Blank line ends the message.
+; Eight lines maximum, 62 characters per line.
+compose_message:
+        stz line_count
+        lda #<message_buffer
+        sta msgptr
+        lda #>message_buffer
+        sta msgptr+1
+compose_next_line:
+        lda #<post_prompt
+        ldy #>post_prompt
+        jsr print_string
+        lda #<linebuf
+        ldy #>linebuf
+        jsr read_line
+        lda linebuf
+        beq compose_done
+        ldy #$00
+compose_copy_line:
+        lda linebuf,y
+        beq compose_line_end
+        sta (msgptr)
+        jsr advance_msgptr
+        iny
+        bra compose_copy_line
+compose_line_end:
+        lda #$0d
+        sta (msgptr)
+        jsr advance_msgptr
+        lda #$0a
+        sta (msgptr)
+        jsr advance_msgptr
+        inc line_count
+        lda line_count
+        cmp #$08
+        bcc compose_next_line
+compose_done:
+        lda #$00
+        sta (msgptr)
+        rts
+
+advance_msgptr:
+        inc msgptr
+        bne advance_msgptr_done
+        inc msgptr+1
+advance_msgptr_done:
         rts
 
 ; A=low byte, Y=high byte of zero-terminated string.
@@ -353,27 +400,21 @@ write_separator:
         jsr READST
         and #$01          ; bit 0 = write timeout
         bne save_write_error
-        ldy #$00
+        lda #<message_buffer
+        sta msgptr
+        lda #>message_buffer
+        sta msgptr+1
 write_body:
-        lda linebuf,y
+        ldy #$00
+        lda (msgptr),y
         beq write_eol
         jsr CHROUT
         jsr READST
         and #$01          ; bit 0 = write timeout
         bne save_write_error
-        iny
+        jsr advance_msgptr
         bra write_body
 write_eol:
-        lda #$0d
-        jsr CHROUT
-        jsr READST
-        and #$01          ; bit 0 = write timeout
-        bne save_write_error
-        lda #$0a
-        jsr CHROUT
-        jsr READST
-        and #$01          ; bit 0 = write timeout
-        bne save_write_error
         jsr CLRCHN
         lda #$02
         jsr CLOSE
@@ -485,6 +526,8 @@ goodbye:
         .text "tHANKS FOR CALLING aPOLLO. gOODBYE."
         .byte $0d,$0a
         .byte 0
+message_buffer = $2200
+
 msg_filename:
         .text "bbsmsg.txt"
 MSGNAME_LEN = *-msg_filename
