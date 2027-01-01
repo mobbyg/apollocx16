@@ -242,7 +242,7 @@ read_messages:
         jsr SETNAM
         lda #$02          ; logical file 2 (avoid X16 magic channels 0/1)
         ldx #$08
-        ldy #$02
+        ldy #$00          ; secondary address 0 opens the file for input
         jsr SETLFS
         jsr OPEN
         bcs no_messages
