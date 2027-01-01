@@ -329,72 +329,72 @@ banner:
         .byte $0d,$0a
         .text "********************************"
         .byte $0d,$0a
-        .text "*          APOLLO BBS          *"
+        .text "*          apollo bbs          *"
         .byte $0d,$0a
-        .text "*    COMMANDER X16 EDITION     *"
+        .text "*    commander x16 edition     *"
         .byte $0d,$0a
         .text "********************************"
         .byte $0d,$0a,$0d,$0a
-        .text "A small board for the X16. Original Apollo spirit."
+        .text "a SMALL BOARD FOR THE x16. oRIGINAL aPOLLO SPIRIT."
         .byte $0d,$0a,$0d,$0a
         .byte 0
 ask_handle:
-        .text "HANDLE: "
+        .text "handle: "
         .byte 0
 welcome:
         .byte $0d,$0a
-        .text "Welcome, "
+        .text "wELCOME, "
         .byte 0
 crlf:
         .byte $0d,$0a
         .byte 0
 menu_text:
         .byte $0d,$0a
-        .text "  1. Read messages"
+        .text "  1. rEAD MESSAGES"
         .byte $0d,$0a
-        .text "  2. Post a message"
+        .text "  2. pOST A MESSAGE"
         .byte $0d,$0a
-        .text "  3. Log off"
+        .text "  3. lOG OFF"
         .byte $0d,$0a,$0d,$0a
-        .text "Selection: "
+        .text "sELECTION: "
         .byte 0
 post_prompt:
         .byte $0d,$0a
-        .text "Message (max 62 chars): "
+        .text "mESSAGE (MAX 62 CHARS): "
         .byte 0
 reading:
         .byte $0d,$0a
-        .text "--- MESSAGE BOARD ---"
+        .text "--- message board ---"
         .byte $0d,$0a
         .byte 0
 empty_board:
-        .text "No messages yet. Be the first to post!"
+        .text "nO MESSAGES YET. bE THE FIRST TO POST!"
         .byte $0d,$0a
         .byte 0
 read_done_text:
         .byte $0d,$0a
-        .text "--- END ---"
+        .text "--- end ---"
         .byte $0d,$0a
         .byte 0
 saving:
-        .text "Saving... "
+        .text "sAVING... "
         .byte 0
 saved:
-        .text "Posted."
+        .text "pOSTED."
         .byte $0d,$0a
         .byte 0
 save_error:
-        .text "Could not save message. Check SD card."
+        .text "cOULD NOT SAVE MESSAGE. cHECK sd CARD."
         .byte $0d,$0a
         .byte 0
 goodbye:
         .byte $0d,$0a
-        .text "Thanks for calling Apollo. Goodbye."
+        .text "tHANKS FOR CALLING aPOLLO. gOODBYE."
         .byte $0d,$0a
         .byte 0
 msg_filename:
-        .text "BBSMSG.TXT"
+        .text "bbsmsg.txt"
 MSGNAME_LEN = *-msg_filename
 msg_append_name:
-        .text "BBSMSG.TXT,S,A"
+        .text "bbsmsg.txt,s,a"
 MSGAPPEND_LEN = *-msg_append_name
