@@ -60,6 +60,8 @@ digit_value = $0e
 file_char = $0f
 message_name = $21c0
 dos_command = $21d0
+dos_status = $21da
+dos_status2 = $21db
 
 * = $0801
         .word basic_end
@@ -1019,10 +1021,35 @@ scratch_copy_name:
         jsr SETLFS
         jsr OPEN
         bcs scratch_message_failed
+        ; CMDR-DOS reports command success/failure on channel 15. OPEN can
+        ; succeed even when the command itself returns a DOS error, so read
+        ; the status record before claiming that the file was scratched.
+        ldx #$0f
+        jsr CHKIN
+        bcs scratch_message_close_failed
+        jsr CHRIN
+        sta dos_status
+        jsr CHRIN
+        sta dos_status2
+scratch_message_drain_status:
+        jsr CHRIN
+        cmp #$0d
+        bne scratch_message_drain_status
+        jsr CLRCHN
         lda #$0f
         jsr CLOSE
+        lda dos_status
+        cmp #'0'
+        bne scratch_message_failed
+        lda dos_status2
+        cmp #'0'
+        bne scratch_message_failed
         clc
         rts
+scratch_message_close_failed:
+        jsr CLRCHN
+        lda #$0f
+        jsr CLOSE
 scratch_message_failed:
         sec
         rts
