@@ -324,12 +324,14 @@ append_message:
         jsr SETLFS
         jsr OPEN
         bcc save_created_ok
-        jmp save_failed
+        jmp save_open_failed
 save_created_ok:
 save_open_ok:
         ldx #$02
         jsr CHKOUT
-        bcs save_channel_error
+        bcc save_channel_ok
+        jmp save_channel_error
+save_channel_ok:
         ldy #$00
 write_handle:
         lda handle,y
@@ -378,7 +380,7 @@ write_eol:
         jsr CLOSE
         jsr check_dos_status
         bcc save_status_ok
-        jmp save_failed
+        jmp save_dos_failed
 save_status_ok:
         lda #<saved
         ldy #>saved
@@ -388,14 +390,30 @@ save_write_error:
         jsr CLRCHN
         lda #$02
         jsr CLOSE
-        bra save_failed
+        jmp save_write_failed
 save_channel_error:
         jsr CLRCHN
         lda #$02
         jsr CLOSE
-save_failed:
-        lda #<save_error
-        ldy #>save_error
+        jmp save_channel_failed
+save_open_failed:
+        lda #<open_error
+        ldy #>open_error
+        jsr print_string
+        rts
+save_channel_failed:
+        lda #<channel_error
+        ldy #>channel_error
+        jsr print_string
+        rts
+save_write_failed:
+        lda #<write_error
+        ldy #>write_error
+        jsr print_string
+        rts
+save_dos_failed:
+        lda #<dos_error
+        ldy #>dos_error
         jsr print_string
         rts
 
@@ -504,8 +522,20 @@ saved:
         .text "pOSTED."
         .byte $0d,$0a
         .byte 0
-save_error:
-        .text "dISK FILE WRITE FAILED."
+open_error:
+        .text "dOS FILE OPEN FAILED."
+        .byte $0d,$0a
+        .byte 0
+channel_error:
+        .text "dOS OUTPUT CHANNEL FAILED."
+        .byte $0d,$0a
+        .byte 0
+write_error:
+        .text "dOS FILE WRITE FAILED."
+        .byte $0d,$0a
+        .byte 0
+dos_error:
+        .text "dOS CLOSE STATUS FAILED."
         .byte $0d,$0a
         .byte 0
 file_read_error:
