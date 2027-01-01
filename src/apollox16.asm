@@ -46,7 +46,6 @@ editor_read_ptr = $12
 editor_remaining = $14
 edit_line_number = $15
 case_mode = $16
-ignore_empty_cr = $17
 editor_buffer = $4000
 file_mode = $21b9
 max_message = $0b
@@ -71,7 +70,6 @@ start:
         sei
         jsr uart_init
         stz message_number
-        stz ignore_empty_cr
         cli
         jsr clear_screen
         lda #<banner
@@ -501,8 +499,9 @@ read_case_ready:
         lda idx
         cmp input_limit
         bcc read_wait
-        lda #$01
-        sta ignore_empty_cr
+        lda input_limit
+        cmp #$50
+        bne read_wait
         jmp read_finish
 read_backspace:
         lda idx
@@ -516,14 +515,6 @@ read_backspace:
         jsr put_char
         jmp read_wait
 read_done:
-        lda idx
-        bne read_done_manual
-        lda ignore_empty_cr
-        beq read_done_manual
-        stz ignore_empty_cr
-        jmp read_wait
-read_done_manual:
-        stz ignore_empty_cr
 read_finish:
         ldy idx
         lda #$00
