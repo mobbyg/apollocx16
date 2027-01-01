@@ -1,4 +1,4 @@
-; Apollo X16 - compact native 65C02 BBS
+; ApolloCX16 - native 65C02 BBS
 ; UART1: TL16C2550 at $9FE0 (emulator fork), 115200 8N1.
 ; Local keyboard and VERA text console are also supported.
 ; Build: make
@@ -1405,7 +1405,7 @@ banner:
         .byte $0d,$0a
         .text "********************************"
         .byte $0d,$0a
-        .text "*          apollo bbs          *"
+        .text "*         apolloCX16           *"
         .byte $0d,$0a
         .text "*    commander x16 edition     *"
         .byte $0d,$0a
