@@ -26,14 +26,15 @@ The program uses the X16 KERNAL for the local text console and SD-card file acce
 - Handle prompt for each caller.
 - Subject entry and an Apollo-style 44-line message editor. Editor commands: `!L` list lines, `!E` edit a numbered line, `!C` continue, `!S` send, `!A` abort, `!U` uppercase input, `!K` lowercase input, and `!W` toggle word wrapping.
 - Input automatically continues on a new body line at the 80-character line limit; characters typed after the boundary are not discarded.
+- A visible underscore marks the current insertion position. Backspace removes the previous character and moves the marker.
 - Each new message is stored as its own numbered file (`+MSG0001` through `+MSG0255`), with its subject, sender, timestamp, and body.
 - Read Messages scans the numbered files, displays a selectable list of message numbers, subjects, and senders, then opens the selected message.
-- Delete Message confirms and scratches the selected individual message file.
+- Delete Message displays the current message list, confirms the selected number, scratches that individual message file, and refreshes the message scan.
 - The previous `BBSMSG.TXT` file is left intact and can still be viewed through the Legacy Archive menu option.
 - Log off and return to the BBS start screen.
 - Local keyboard and UART1 input are polled.
 
-The native message store currently supports 255 numbered messages. Deleted gaps are skipped when listing, and the next post uses the next available number after the highest existing message. The old `BBSMSG.TXT` archive is preserved as a read-only legacy view; it is not silently discarded or rewritten.
+The native message store currently supports up to 255 messages at once, numbered 1 through 255. Listing and deletion show the stored message numbers, and a new post reuses the first free number so deleting a message frees a slot. The old `BBSMSG.TXT` archive is preserved as a read-only legacy view; it is not silently discarded or rewritten.
 
 This is still a native X16 implementation, not a complete port of every Apollo64 subsystem. It does not yet implement password accounts, multiple message bases, file transfers, or automatic modem answering. The current UART path is a raw serial session; the emulator's modem/connection setup must establish the serial connection before a caller can use the board.
 
