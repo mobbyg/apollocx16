@@ -312,7 +312,18 @@ append_message:
         jsr SETLFS
         jsr OPEN
         bcc save_open_ok
-        jmp save_failed
+        ; The first post has no file to append to yet.  Create it in
+        ; write mode; this cannot overwrite an existing file.
+        lda #MSGCREATE_LEN
+        ldx #<msg_create_name
+        ldy #>msg_create_name
+        jsr SETNAM
+        lda #$02
+        ldx #$08
+        ldy #$02
+        jsr SETLFS
+        jsr OPEN
+        bcs save_failed
 save_open_ok:
         ldx #$02
         jsr CHKOUT
@@ -510,3 +521,6 @@ MSGNAME_LEN = *-msg_filename
 msg_append_name:
         .text "bbsmsg.txt,s,a"
 MSGAPPEND_LEN = *-msg_append_name
+msg_create_name:
+        .text "bbsmsg.txt,s,w"
+MSGCREATE_LEN = *-msg_create_name
