@@ -486,7 +486,9 @@ read_message_line_empty_eof:
 read_messages:
         jsr scan_messages
         lda max_message
-        beq no_messages
+        bne read_messages_have_items
+        jmp no_messages
+read_messages_have_items:
         lda #<reading
         ldy #>reading
         jsr print_string
@@ -557,7 +559,9 @@ read_selected_message:
         lda selected_message
         sta message_number
         jsr open_message_read
-        bcs no_such_message
+        bcc read_selected_opened
+        jmp no_such_message
+read_selected_opened:
         lda #<crlf
         ldy #>crlf
         jsr print_string
@@ -656,7 +660,9 @@ print_decimal_ones:
 delete_message:
         jsr scan_messages
         lda max_message
-        beq no_messages
+        bne delete_has_items
+        jmp no_messages
+delete_has_items:
         lda #<delete_prompt
         ldy #>delete_prompt
         jsr print_string
@@ -666,17 +672,21 @@ delete_message:
         ldy #>linebuf
         jsr read_line
         jsr parse_message_number
-        beq delete_return
+        bne delete_has_number
+        jmp delete_return
+delete_has_number:
         lda selected_message
         cmp max_message
         bcc delete_confirm
         beq delete_confirm
-        bra no_such_message
+        jmp no_such_message
 delete_confirm:
         lda selected_message
         sta message_number
         jsr open_message_read
-        bcs no_such_message
+        bcc delete_message_exists
+        jmp no_such_message
+delete_message_exists:
         lda #$02
         jsr CLOSE
         lda #<delete_confirm_prompt
@@ -686,7 +696,8 @@ delete_confirm:
         cmp #'Y'
         beq delete_confirm_yes
         cmp #'y'
-        bne delete_return
+        beq delete_confirm_yes
+        jmp delete_return
 delete_confirm_yes:
         lda #$02
         sta file_mode
@@ -916,7 +927,9 @@ write_file_char_ok:
 append_message:
         lda max_message
         cmp #$ff
-        beq message_limit_reached
+        bne save_message_slot_available
+        jmp message_limit_reached
+save_message_slot_available:
         inc max_message
         lda max_message
         sta message_number
@@ -924,10 +937,14 @@ append_message:
         ldy #>saving
         jsr print_string
         jsr open_message_write
-        bcs save_open_failed
+        bcc save_file_opened
+        jmp save_open_failed
+save_file_opened:
         ldx #$02
         jsr CHKOUT
-        bcs save_channel_error
+        bcc save_channel_ready
+        jmp save_channel_error
+save_channel_ready:
         lda #<subjectbuf
         ldy #>subjectbuf
         jsr write_file_zstring
