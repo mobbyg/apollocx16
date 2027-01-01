@@ -254,14 +254,19 @@ read_file_loop:
         pha
         jsr READST
         sta key           ; preserve the single status result
-        and #$02          ; read timeout means file missing/unreadable
-        bne read_file_error
         lda key
-        and #$40          ; end of file
-        bne read_file_end
+        and #$40          ; X16 reports EOF with the final byte
+        bne read_file_last_byte
+        lda key
+        and #$02          ; timeout without EOF is a read error
+        bne read_file_error
         pla
         jsr put_char
         bra read_file_loop
+read_file_last_byte:
+        pla
+        jsr put_char
+        bra read_file_end
 read_file_error:
         pla
         jsr CLRCHN
@@ -272,7 +277,6 @@ read_file_error:
         jsr print_string
         rts
 read_file_end:
-        pla
         jsr CLRCHN
         lda #$02
         jsr CLOSE
