@@ -1,0 +1,10 @@
+APOLLO BBS - MESSAGE MENU
+=========================
+
+[R] Read            Read messages
+[L] List            List messages
+[P] Post            Post a message
+[N] New             Read new messages
+[Q] Quit            Return to the main menu
+
+Enter a command:
