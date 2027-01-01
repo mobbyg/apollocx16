@@ -248,6 +248,7 @@ read_messages:
         bcs no_messages
         ldx #$01
         jsr CHKIN
+        bcs read_channel_error
 read_file_loop:
         jsr CHRIN
         pha
@@ -264,6 +265,14 @@ read_file_end:
         jsr CLOSE
         lda #<read_done_text
         ldy #>read_done_text
+        jsr print_string
+        rts
+read_channel_error:
+        jsr CLRCHN
+        lda #$01
+        jsr CLOSE
+        lda #<file_read_error
+        ldy #>file_read_error
         jsr print_string
         rts
 no_messages:
@@ -288,6 +297,7 @@ append_message:
         bcs save_failed
         ldx #$01
         jsr CHKOUT
+        bcs save_channel_error
         ldy #$00
 write_handle:
         lda handle,y
@@ -319,6 +329,10 @@ write_eol:
         ldy #>saved
         jsr print_string
         rts
+save_channel_error:
+        jsr CLRCHN
+        lda #$01
+        jsr CLOSE
 save_failed:
         lda #<save_error
         ldy #>save_error
@@ -385,6 +399,10 @@ saved:
         .byte 0
 save_error:
         .text "cOULD NOT SAVE MESSAGE. cHECK sd CARD."
+        .byte $0d,$0a
+        .byte 0
+file_read_error:
+        .text "cOULD NOT SELECT FILE FOR READING."
         .byte $0d,$0a
         .byte 0
 goodbye:
