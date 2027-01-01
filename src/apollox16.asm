@@ -323,7 +323,9 @@ append_message:
         ldy #$02
         jsr SETLFS
         jsr OPEN
-        bcs save_failed
+        bcc save_created_ok
+        jmp save_failed
+save_created_ok:
 save_open_ok:
         ldx #$02
         jsr CHKOUT
