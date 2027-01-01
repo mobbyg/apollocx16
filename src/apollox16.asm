@@ -259,7 +259,7 @@ read_wait:
         cmp #$7f
         beq read_backspace
         ldx idx
-        cpx #$4e          ; 78 chars: leave room for the two-column '> ' prompt
+        cpx #$50          ; 80-column terminal input limit
         bcs read_wait
         sta key
         ldy idx
