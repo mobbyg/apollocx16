@@ -12,7 +12,7 @@ make
 
 The result is `build/apollox16.prg`. The build uses the repository's pinned 64tass toolchain.
 
-Copy `build/apollox16.prg` to the root of the Commander X16 SD card, boot the X16, then enter:
+Run `make sdcard` to assemble `build/sdcard/` with the program and all editable `.ANS` / `.PET` display files. Copy the *contents* of that directory to the root of the Commander X16 SD card (not into an `assets` subdirectory). The runtime currently selects the `.PET` variants; ANSI/PETSCII mode negotiation is a later step. Then boot the X16 and enter:
 
 ```basic
 LOAD "APOLLOX16.PRG",8
