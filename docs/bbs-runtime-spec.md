@@ -6,7 +6,7 @@ This document records the BBS layout and account model agreed for the native Com
 
 ## 1. Display assets
 
-Display assets are plain text files stored on the BBS disk. The three-character extension selects the terminal character set:
+Display assets are plain text files stored in the repository's `assets/` directory and copied to the BBS disk by the disk-image/build process. The three-character extension selects the terminal character set. Initial editable ASCII templates have been created for every menu and screen in both extensions; `.ANS` and `.PET` currently contain identical plain ASCII so they work on either terminal while artwork and native control codes are deferred:
 
 - `.ANS` — ANSI output.
 - `.PET` — PETSCII output.
@@ -21,7 +21,7 @@ Menu files:
 | `+FMENU` | File menu |
 | `+NEWS` | News and bulletins menu |
 
-The runtime selects the matching extension for the caller's terminal mode, for example `+MMENU.ANS` or `+MMENU.PET`.
+The runtime selects the matching extension for the caller's terminal mode, for example `assets/+MMENU.ANS` or `assets/+MMENU.PET`. Menu command labels in these starter files are provisional until the command set is finalized.
 
 Screen files:
 
