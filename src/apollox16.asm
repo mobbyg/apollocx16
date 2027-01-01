@@ -501,7 +501,6 @@ read_prefill_loop:
 read_prefill_done:
         sty idx
 read_cursor_init:
-        jsr cursor_show
 read_wait:
         jsr get_key
         beq read_wait
@@ -509,7 +508,6 @@ read_wait:
         beq read_wait
         cmp #$0d
         bne read_not_enter
-        jsr cursor_clear
         jmp read_done
 read_not_enter:
         cmp #$08
@@ -543,7 +541,6 @@ read_case_ready:
         sta (ptr),y
         inc idx
         jsr put_char
-        jsr cursor_show
         lda idx
         cmp input_limit
         bcc read_wait
@@ -616,22 +613,6 @@ wrap_message_tail_erased:
         sta (ptr),y
         sty idx
 wrap_message_done:
-        rts
-
-; Draw a visible insertion marker, then return the terminal cursor to it.
-cursor_show:
-        lda #'_'
-        jsr put_char
-        lda #$08
-        jsr put_char
-        rts
-
-; Erase the marker while leaving the cursor at the insertion position.
-cursor_clear:
-        lda #' '
-        jsr put_char
-        lda #$08
-        jsr put_char
         rts
 
 read_backspace:
