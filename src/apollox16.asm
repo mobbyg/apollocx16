@@ -718,6 +718,9 @@ list_messages_open:
         sta message_number
         jsr open_message_read
         bcs list_messages_next
+        ldx #$02
+        jsr CHKIN
+        bcs list_messages_close
         jsr read_message_line
         bcs list_messages_close
         lda #<list_number_prefix
@@ -743,6 +746,7 @@ list_messages_open:
         ldy #>crlf
         jsr print_string
 list_messages_close:
+        jsr CLRCHN
         lda #$02
         jsr CLOSE
 list_messages_next:
@@ -772,7 +776,14 @@ read_selected_message:
         lda selected_message
         sta message_number
         jsr open_message_read
+        bcs read_selected_missing
+        ldx #$02
+        jsr CHKIN
         bcc read_selected_opened
+        jsr CLRCHN
+        lda #$02
+        jsr CLOSE
+read_selected_missing:
         jmp no_such_message
 read_selected_opened:
         lda #<crlf
