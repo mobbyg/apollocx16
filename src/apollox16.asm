@@ -133,15 +133,21 @@ print_done:
 ; Output a character to local screen and UART1.
 put_char:
         pha
+        ldx #$ff
 uart_wait_tx:
         lda LSR
         and #$20
-        beq uart_wait_tx
+        bne uart_tx_ready
+        dex
+        bne uart_wait_tx
+        bra local_output
+uart_tx_ready:
         pla
         sta RBR_THR
         pha
-        jsr CHROUT
+local_output:
         pla
+        jsr CHROUT
         rts
 
 ; Return one character in A, zero if neither input has data.
