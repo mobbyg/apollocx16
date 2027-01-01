@@ -484,9 +484,9 @@ read_line:
         stz idx
         lda input_limit
         cmp #$50
-        bne read_wait
+        bne read_cursor_init
         lda carry_pending
-        beq read_wait
+        beq read_cursor_init
         stz carry_pending
         ldy #$00
 read_prefill_loop:
@@ -500,6 +500,7 @@ read_prefill_loop:
         bra read_prefill_loop
 read_prefill_done:
         sty idx
+read_cursor_init:
         jsr cursor_show
 read_wait:
         jsr get_key
