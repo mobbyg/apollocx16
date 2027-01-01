@@ -91,7 +91,9 @@ main_menu:
         beq menu_post
         cmp #'3'
         beq menu_delete
-        cmp #'4'
+        cmp #'5'
+        beq menu_legacy
+        cmp #'6'
         beq menu_bye
         cmp #'Q'
         beq menu_bye
@@ -112,6 +114,10 @@ menu_post:
 
 menu_delete:
         jsr delete_message
+        bra main_menu
+
+menu_legacy:
+        jsr read_legacy_archive
         bra main_menu
 
 menu_bye:
@@ -755,6 +761,38 @@ no_messages:
         jsr print_string
         rts
 
+read_legacy_archive:
+        lda #<legacy_reading
+        ldy #>legacy_reading
+        jsr print_string
+        lda #LEGACY_NAME_LEN
+        ldx #<legacy_msg_filename
+        ldy #>legacy_msg_filename
+        jsr SETNAM
+        lda #$02
+        ldx #$08
+        ldy #$00
+        jsr SETLFS
+        jsr OPEN
+        bcs legacy_archive_missing
+        ldx #$02
+        jsr CHKIN
+        bcs legacy_archive_close
+        jsr read_file_loop
+        jsr CLRCHN
+        lda #$02
+        jsr CLOSE
+        rts
+legacy_archive_close:
+        jsr CLRCHN
+        lda #$02
+        jsr CLOSE
+legacy_archive_missing:
+        lda #<legacy_missing
+        ldy #>legacy_missing
+        jsr print_string
+        rts
+
 read_file_loop:
         jsr CHRIN
         pha
@@ -1047,7 +1085,9 @@ menu_text:
         .byte $0d,$0a
         .text "  3. dELETE A MESSAGE"
         .byte $0d,$0a
-        .text "  4. lOG OFF"
+        .text "  5. lEGACY ARCHIVE"
+        .byte $0d,$0a
+        .text "  6. lOG OFF"
         .byte $0d,$0a,$0d,$0a
         .text "sELECTION: "
         .byte 0
@@ -1111,6 +1151,15 @@ message_limit_text:
         .text "MESSAGE LIMIT REACHED (255)."
         .byte $0d,$0a
         .byte 0
+legacy_reading:
+        .byte $0d,$0a
+        .text "--- legacy message archive ---"
+        .byte $0d,$0a
+        .byte 0
+legacy_missing:
+        .text "LEGACY ARCHIVE NOT FOUND."
+        .byte $0d,$0a
+        .byte 0
 reading:
         .byte $0d,$0a
         .text "--- message board ---"
@@ -1155,5 +1204,6 @@ goodbye:
         .byte 0
 message_buffer = $2200
 
-message_name_template:
-        .text "+MSG0000,s,r"
+legacy_msg_filename:
+        .text "bbsmsg.txt"
+LEGACY_NAME_LEN = *-legacy_msg_filename
