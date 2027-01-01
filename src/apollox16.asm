@@ -212,7 +212,9 @@ compose_not_send:
         jmp compose_cancel
 compose_not_abort:
         cmp #'L'
-        beq compose_list
+        bne compose_not_list
+        jmp compose_list
+compose_not_list:
         cmp #'E'
         bne compose_not_edit
         jmp compose_edit
@@ -504,13 +506,21 @@ read_wait:
         cmp #$0a
         beq read_wait
         cmp #$0d
-        beq read_done
+        bne read_not_enter
+        jmp read_done
+read_not_enter:
         cmp #$08
-        beq read_backspace
+        bne read_not_backspace1
+        jmp read_backspace
+read_not_backspace1:
         cmp #$14
-        beq read_backspace
+        bne read_not_backspace2
+        jmp read_backspace
+read_not_backspace2:
         cmp #$7f
-        beq read_backspace
+        bne read_not_delete
+        jmp read_backspace
+read_not_delete:
         ldx idx
         cpx input_limit   ; buffer-specific limit prevents adjacent-data overwrite
         bcs read_wait
@@ -538,7 +548,9 @@ read_case_ready:
         bne read_wait
         lda line_count
         cmp #$2b
-        bcs read_finish
+        bcc read_wrap_allowed
+        jmp read_finish
+read_wrap_allowed:
         jsr wrap_message_line
         jmp read_finish
 ; If enabled, move the last partial word to the next editor line.
@@ -585,7 +597,9 @@ wrap_message_done:
 
 read_backspace:
         lda idx
-        beq read_wait
+        bne read_has_chars
+        jmp read_wait
+read_has_chars:
         dec idx
         lda #$08
         jsr put_char
