@@ -24,7 +24,7 @@ The program uses the X16 KERNAL for the local text console and SD-card file acce
 ## Current functions
 
 - Handle prompt for each caller.
-- Subject entry and an Apollo-style 44-line message editor. Editor commands: `!L` list lines, `!E` edit a numbered line, `!C` continue, `!S` send, `!A` abort, `!U` uppercase input, and `!K` lowercase input.
+- Subject entry and an Apollo-style 44-line message editor. Editor commands: `!L` list lines, `!E` edit a numbered line, `!C` continue, `!S` send, `!A` abort, `!U` uppercase input, `!K` lowercase input, and `!W` toggle word wrapping.
 - Input automatically continues on a new body line at the 80-character line limit; characters typed after the boundary are not discarded.
 - Each new message is stored as its own numbered file (`+MSG0001` through `+MSG0255`), with its subject, sender, timestamp, and body.
 - Read Messages scans the numbered files, displays a selectable list of message numbers, subjects, and senders, then opens the selected message.
