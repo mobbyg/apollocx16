@@ -1,0 +1,11 @@
+APOLLO BBS - MAIN MENU
+=====================
+
+[M] Messages       Read and post messages
+[F] Files          Browse the file areas
+[N] News            News and bulletins
+[S] SysOp           System operator functions
+[?] Help            Show command help
+[G] Goodbye         Log off
+
+Enter a command:
