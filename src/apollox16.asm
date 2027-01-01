@@ -253,11 +253,23 @@ read_file_loop:
         jsr CHRIN
         pha
         jsr READST
-        and #$42          ; EOF ($40) or read timeout ($02)
+        and #$02          ; read timeout means file missing/unreadable
+        bne read_file_error
+        jsr READST
+        and #$40          ; end of file
         bne read_file_end
         pla
         jsr put_char
         bra read_file_loop
+read_file_error:
+        pla
+        jsr CLRCHN
+        lda #$02
+        jsr CLOSE
+        lda #<file_read_error
+        ldy #>file_read_error
+        jsr print_string
+        rts
 read_file_end:
         pla
         jsr CLRCHN
@@ -402,7 +414,7 @@ save_error:
         .byte $0d,$0a
         .byte 0
 file_read_error:
-        .text "cOULD NOT SELECT FILE FOR READING."
+        .text "FILE MISSING OR READ ERROR."
         .byte $0d,$0a
         .byte 0
 goodbye:
