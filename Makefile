@@ -31,6 +31,7 @@ $(TASS_DIR)/64tass:
 	echo "$(TASS_SHA256)  .tools/64tass.tar.xz" | shasum -a 256 -c -
 	tar -xf .tools/64tass.tar.xz -C .tools
 	$(MAKE) -C $(TASS_DIR)
+endif
 
 clean:
 	rm -rf build/apollox16.prg build/sdcard
