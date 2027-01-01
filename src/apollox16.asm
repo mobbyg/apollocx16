@@ -1203,11 +1203,44 @@ delete_confirm:
         bcc delete_message_exists
         jmp no_such_message
 delete_message_exists:
+        ldx #$02
+        jsr CHKIN
+        bcs delete_selected_read_failed
+        lda #<delete_selected_prefix
+        ldy #>delete_selected_prefix
+        jsr print_string
+        jsr read_message_line
+        bcs delete_selected_read_failed
+        lda #<list_subject_prefix
+        ldy #>list_subject_prefix
+        jsr print_string
+        lda #<linebuf
+        ldy #>linebuf
+        jsr print_string
+        jsr read_message_line
+        bcs delete_selected_read_failed
+        lda #<list_from_prefix
+        ldy #>list_from_prefix
+        jsr print_string
+        lda #<linebuf
+        ldy #>linebuf
+        jsr print_string
+        lda #<crlf
+        ldy #>crlf
+        jsr print_string
+        jsr CLRCHN
         lda #$02
         jsr CLOSE
         lda #<delete_confirm_prompt
         ldy #>delete_confirm_prompt
         jsr print_string
+        bra delete_wait_confirmation
+delete_selected_read_failed:
+        jsr CLRCHN
+        lda #$02
+        jsr CLOSE
+        jmp delete_failed
+delete_wait_confirmation:
         jsr get_key_blocking
         cmp #'Y'
         beq delete_confirm_yes
@@ -1657,8 +1690,12 @@ delete_prompt:
         .byte $0d,$0a
         .text "DELETE NUMBER (0=BACK): " 
         .byte 0
-delete_confirm_prompt:
+delete_selected_prefix:
         .byte $0d,$0a
+        .text "YOU SELECTED:"
+        .byte $0d,$0a
+        .byte 0
+delete_confirm_prompt:
         .text "DELETE THIS MESSAGE? (Y/N): " 
         .byte 0
 message_deleted:
