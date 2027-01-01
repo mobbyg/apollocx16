@@ -1308,13 +1308,23 @@ write_file_char_ok:
         rts
 
 append_message:
-        lda max_message
-        cmp #$ff
-        bne save_message_slot_available
+        ; Reuse the first free message number. A deleted message must free
+        ; its slot; the 255 ceiling is simultaneous stored files, not lifetime
+        ; posts. This also avoids getting stuck at 255 after old deletions.
+        lda #$01
+        sta scan_message
+find_free_message_slot:
+        lda scan_message
+        sta message_number
+        jsr open_message_read
+        bcs save_message_slot_available
+        lda #$02
+        jsr CLOSE
+        inc scan_message
+        bne find_free_message_slot
         jmp message_limit_reached
 save_message_slot_available:
-        inc max_message
-        lda max_message
+        lda scan_message
         sta message_number
         lda #<saving
         ldy #>saving
@@ -1365,23 +1375,21 @@ write_eol:
         lda #<saved
         ldy #>saved
         jsr print_string
+        jsr scan_messages
         rts
 save_write_error:
         jsr CLRCHN
         lda #$02
         jsr CLOSE
         jsr scratch_message_file
-        dec max_message
         jmp save_write_failed
 save_channel_error:
         jsr CLRCHN
         lda #$02
         jsr CLOSE
         jsr scratch_message_file
-        dec max_message
         jmp save_channel_failed
 save_open_failed:
-        dec max_message
         lda #<open_error
         ldy #>open_error
         jsr print_string
@@ -1519,7 +1527,7 @@ bad_message_number:
         .byte $0d,$0a
         .byte 0
 message_limit_text:
-        .text "MESSAGE LIMIT REACHED (255)."
+        .text "ALL 255 MESSAGE SLOTS ARE IN USE. DELETE ONE TO REUSE A SLOT."
         .byte $0d,$0a
         .byte 0
 legacy_reading:
