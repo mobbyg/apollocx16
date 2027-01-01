@@ -433,27 +433,9 @@ save_open_ok:
         bcc save_channel_ok
         jmp save_channel_error
 save_channel_ok:
-        ldy #$00
-write_handle:
-        lda handle,y
-        beq write_separator
-        jsr CHROUT
-        jsr READST
-        and #$01          ; bit 0 = write timeout
-        bne save_write_error
-        iny
-        bra write_handle
-write_separator:
-        lda #':'
-        jsr CHROUT
-        jsr READST
-        and #$01          ; bit 0 = write timeout
-        bne save_write_error
-        lda #' '
-        jsr CHROUT
-        jsr READST
-        and #$01          ; bit 0 = write timeout
-        bne save_write_error
+        ; Separate records, including older one-line posts, cleanly.
+        jsr write_file_crlf
+        bcs save_write_error
         ; Store a readable record header before the body.
         lda #<record_subject
         ldy #>record_subject
