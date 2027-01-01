@@ -27,7 +27,7 @@ idx        = $04
 key        = $05
 msgptr     = $06
 line_count = $08
-message_number = $09
+message_number = $21e0
 input_limit = $0a
 handle     = $2100
 linebuf    = $2140
@@ -53,11 +53,13 @@ carry_len = $19
 wrap_mode = $1a
 wrap_split = $1b
 file_mode = $21b9
-max_message = $0b
-scan_message = $0c
-selected_message = $0d
-digit_value = $0e
-file_char = $0f
+; Keep file-scan and file-I/O state out of KERNAL scratch zero page.
+; OPEN/CHRIN/READST may use zero-page locations while touching the SD card.
+max_message = $21e1
+scan_message = $21e2
+selected_message = $21e3
+digit_value = $21e4
+file_char = $21e5
 message_name = $21c0
 dos_command = $21d0
 dos_status = $21da
