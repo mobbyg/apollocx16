@@ -46,6 +46,7 @@ editor_read_ptr = $12
 editor_remaining = $14
 edit_line_number = $15
 case_mode = $16
+ignore_empty_cr = $17
 editor_buffer = $4000
 file_mode = $21b9
 max_message = $0b
@@ -486,7 +487,10 @@ read_case_ready:
         jsr put_char
         lda idx
         cmp input_limit
-        bcs read_done
+        bcc read_wait
+        lda #$01
+        sta ignore_empty_cr
+        jmp read_done_real
         bra read_wait
 read_backspace:
         lda idx
@@ -500,6 +504,14 @@ read_backspace:
         jsr put_char
         bra read_wait
 read_done:
+        lda idx
+        bne read_done_real
+        lda ignore_empty_cr
+        beq read_done_real
+        stz ignore_empty_cr
+        bra read_wait
+read_done_real:
+        stz ignore_empty_cr
         ldy idx
         lda #$00
         sta (ptr),y
