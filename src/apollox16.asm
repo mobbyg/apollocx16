@@ -253,9 +253,10 @@ read_file_loop:
         jsr CHRIN
         pha
         jsr READST
+        sta key           ; preserve the single status result
         and #$02          ; read timeout means file missing/unreadable
         bne read_file_error
-        jsr READST
+        lda key
         and #$40          ; end of file
         bne read_file_end
         pla
