@@ -27,8 +27,10 @@ idx        = $04
 key        = $05
 msgptr     = $06
 line_count = $08
+message_number = $09
 handle     = $2100
 linebuf    = $2140
+subjectbuf = $21a0
 
 * = $0801
         .word basic_end
@@ -43,6 +45,7 @@ basic_end:
 start:
         sei
         jsr uart_init
+        stz message_number
         cli
         jsr clear_screen
         lda #<banner
@@ -113,10 +116,18 @@ clear_screen:
         jsr CHROUT
         rts
 
-; Apollo-style multiline message entry. Blank line ends the message.
-; Eight lines maximum, 62 characters per line.
+; Apollo-style message entry: subject plus up to eight 80-column lines.
+; A blank body line ends the message.
 compose_message:
         stz line_count
+        lda #<subject_prompt
+        ldy #>subject_prompt
+        jsr print_string
+        lda #<subjectbuf
+        ldy #>subjectbuf
+        jsr read_line
+        lda subjectbuf
+        beq compose_cancel
         lda #<message_buffer
         sta msgptr
         lda #>message_buffer
@@ -152,6 +163,9 @@ compose_line_end:
 compose_done:
         lda #$00
         sta (msgptr)
+        rts
+compose_cancel:
+        stz line_count
         rts
 
 advance_msgptr:
@@ -237,7 +251,7 @@ read_wait:
         cmp #$7f
         beq read_backspace
         ldx idx
-        cpx #$3e
+        cpx #$50
         bcs read_wait
         sta key
         ldy idx
@@ -345,6 +359,46 @@ no_messages:
         jsr print_string
         rts
 
+; Write zero-terminated string at A/Y to the currently selected output channel.
+write_file_zstring:
+        sta ptr
+        sty ptr+1
+        ldy #$00
+write_file_zstring_loop:
+        lda (ptr),y
+        beq write_file_zstring_done
+        jsr CHROUT
+        jsr READST
+        and #$01
+        bne write_file_zstring_error
+        iny
+        bne write_file_zstring_loop
+        inc ptr+1
+        bra write_file_zstring_loop
+write_file_zstring_done:
+        clc
+        rts
+write_file_zstring_error:
+        sec
+        rts
+
+write_file_crlf:
+        lda #$0d
+        jsr CHROUT
+        jsr READST
+        and #$01
+        bne write_file_crlf_error
+        lda #$0a
+        jsr CHROUT
+        jsr READST
+        and #$01
+        bne write_file_crlf_error
+        clc
+        rts
+write_file_crlf_error:
+        sec
+        rts
+
 append_message:
         lda #<saving
         ldy #>saving
@@ -400,6 +454,29 @@ write_separator:
         jsr READST
         and #$01          ; bit 0 = write timeout
         bne save_write_error
+        ; Store a readable record header before the body.
+        lda #<record_subject
+        ldy #>record_subject
+        jsr write_file_zstring
+        bcs save_write_error
+        lda #<subjectbuf
+        ldy #>subjectbuf
+        jsr write_file_zstring
+        bcs save_write_error
+        jsr write_file_crlf
+        bcs save_write_error
+        lda #<record_from
+        ldy #>record_from
+        jsr write_file_zstring
+        bcs save_write_error
+        lda #<handle
+        ldy #>handle
+        jsr write_file_zstring
+        bcs save_write_error
+        jsr write_file_crlf
+        bcs save_write_error
+        jsr write_file_crlf
+        bcs save_write_error
         lda #<message_buffer
         sta msgptr
         lda #>message_buffer
@@ -415,6 +492,15 @@ write_body:
         jsr advance_msgptr
         bra write_body
 write_eol:
+        jsr write_file_crlf
+        bcs save_write_error
+        lda #<record_separator
+        ldy #>record_separator
+        jsr write_file_zstring
+        bcs save_write_error
+        jsr write_file_crlf
+        bcs save_write_error
+        inc message_number
         jsr CLRCHN
         lda #$02
         jsr CLOSE
@@ -480,9 +566,22 @@ menu_text:
         .byte $0d,$0a,$0d,$0a
         .text "sELECTION: "
         .byte 0
+subject_prompt:
+        .byte $0d,$0a
+        .text "sUBJECT (80 CHARS): "
+        .byte 0
 post_prompt:
         .byte $0d,$0a
-        .text "mESSAGE (MAX 62 CHARS): "
+        .text "mESSAGE LINE (80 CHARS, BLANK TO END): "
+        .byte 0
+record_subject:
+        .text "sUBJECT: "
+        .byte 0
+record_from:
+        .text "fROM: "
+        .byte 0
+record_separator:
+        .text "----------------------------------------"
         .byte 0
 reading:
         .byte $0d,$0a
