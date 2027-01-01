@@ -357,6 +357,7 @@ build_message_name:
         sta message_name+3
         lda #'0'
         sta message_name+4
+        lda message_number
         sta decimal_value
         stz decimal_tens
         stz decimal_hundreds
@@ -710,19 +711,9 @@ delete_copy_name:
         ldx #$08
         ldy #$0f
         jsr SETLFS
+        ; Opening logical file 15 with the DOS command as its name executes S:.
         jsr OPEN
         bcs delete_failed
-        ldx #$0f
-        jsr CHKOUT
-        bcs delete_failed_close
-        ldx #$00
-delete_send_command:
-        lda dos_command,x
-        jsr CHROUT
-        inx
-        cpx #$0a
-        bne delete_send_command
-        jsr CLRCHN
         lda #$0f
         jsr CLOSE
         lda #<message_deleted
@@ -773,9 +764,6 @@ read_file_last_byte:
         rts
 read_file_error:
         pla
-        jsr CLRCHN
-        lda #$02
-        jsr CLOSE
         lda #<file_read_error
         ldy #>file_read_error
         jsr print_string
