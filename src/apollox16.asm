@@ -552,10 +552,8 @@ read_body_line:
         lda line_count
         cmp #$2b
         bcc read_wrap_allowed
-        jsr cursor_clear
         jmp read_finish
 read_wrap_allowed:
-        jsr cursor_clear
         jsr wrap_message_line
         jmp read_finish
 ; If enabled, move the last partial word to the next editor line.
@@ -620,7 +618,6 @@ read_backspace:
         bne read_has_chars
         jmp read_wait
 read_has_chars:
-        jsr cursor_clear
         dec idx
         lda #$08
         jsr put_char
@@ -628,7 +625,6 @@ read_has_chars:
         jsr put_char
         lda #$08
         jsr put_char
-        jsr cursor_show
         jmp read_wait
 read_done:
 read_finish:
