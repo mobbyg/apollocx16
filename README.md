@@ -1,4 +1,4 @@
-# Apollo BBS for Commander X16
+# ApolloCX16
 
 A small, native 65C02 BBS inspired by Apollo64. This is a clean X16 implementation; it does not load or execute the original C64 BASIC program.
 
