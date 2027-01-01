@@ -41,6 +41,12 @@ stamp_second = $21b5
 decimal_value = $21b6
 decimal_tens = $21b7
 decimal_hundreds = $21b8
+editor_ptr = $10
+editor_read_ptr = $12
+editor_remaining = $14
+edit_line_number = $15
+case_mode = $16
+editor_buffer = $3000
 file_mode = $21b9
 max_message = $0b
 scan_message = $0c
@@ -153,22 +159,26 @@ clear_screen:
 ; A blank body line ends the message.
 compose_message:
         stz line_count
+        stz case_mode
         lda #<subject_prompt
         ldy #>subject_prompt
         jsr print_string
-        lda #$14          ; Apollo subjects are limited to 20 characters
+        lda #$14
         sta input_limit
         lda #<subjectbuf
         ldy #>subjectbuf
         jsr read_line
         lda subjectbuf
         beq compose_cancel
-        lda #<message_buffer
-        sta msgptr
-        lda #>message_buffer
-        sta msgptr+1
+        lda #<editor_buffer
+        sta editor_ptr
+        lda #>editor_buffer
+        sta editor_ptr+1
+        lda #<editor_help
+        ldy #>editor_help
+        jsr print_string
 compose_next_line:
-        lda #$50          ; body lines may use the full 80 columns
+        lda #$50
         sta input_limit
         lda #<post_prompt
         ldy #>post_prompt
@@ -178,31 +188,196 @@ compose_next_line:
         jsr read_line
         lda linebuf
         beq compose_done
+        cmp #'!'
+        bne compose_store_line
+        lda linebuf+1
+        cmp #'S'
+        beq compose_done
+        cmp #'A'
+        beq compose_cancel
+        cmp #'L'
+        beq compose_list
+        cmp #'E'
+        beq compose_edit
+        cmp #'U'
+        beq compose_uppercase
+        cmp #'K'
+        beq compose_lowercase
+        cmp #'C'
+        beq compose_next_line
+        bra compose_store_line
+compose_uppercase:
+        lda #$01
+        sta case_mode
+        bra compose_next_line
+compose_lowercase:
+        stz case_mode
+        bra compose_next_line
+compose_store_line:
         ldy #$00
-compose_copy_line:
+compose_store_line_loop:
         lda linebuf,y
-        beq compose_line_end
+        sta (editor_ptr),y
+        beq compose_store_line_done
+        iny
+        bra compose_store_line_loop
+compose_store_line_done:
+        inc line_count
+        clc
+        lda editor_ptr
+        adc #81
+        sta editor_ptr
+        lda editor_ptr+1
+        adc #$00
+        sta editor_ptr+1
+        lda line_count
+        cmp #$2c
+        bcc compose_next_line
+        bra compose_done
+
+compose_list:
+        lda #<editor_list_header
+        ldy #>editor_list_header
+        jsr print_string
+        lda #<editor_buffer
+        sta editor_read_ptr
+        lda #>editor_buffer
+        sta editor_read_ptr+1
+        lda #$01
+        sta edit_line_number
+compose_list_loop:
+        lda edit_line_number
+        cmp line_count
+        bcc compose_list_show
+        beq compose_list_show
+        bra compose_next_line
+compose_list_show:
+        lda edit_line_number
+        jsr print_decimal_byte
+        lda #':'
+        jsr put_char
+        lda #' '
+        jsr put_char
+        lda editor_read_ptr
+        ldy editor_read_ptr+1
+        jsr print_string
+        lda #<crlf
+        ldy #>crlf
+        jsr print_string
+        clc
+        lda editor_read_ptr
+        adc #81
+        sta editor_read_ptr
+        lda editor_read_ptr+1
+        adc #$00
+        sta editor_read_ptr+1
+        inc edit_line_number
+        bra compose_list_loop
+
+compose_edit:
+        lda #<editor_edit_prompt
+        ldy #>editor_edit_prompt
+        jsr print_string
+        lda #$02
+        sta input_limit
+        lda #<linebuf
+        ldy #>linebuf
+        jsr read_line
+        jsr parse_message_number
+        beq compose_edit_invalid
+        lda selected_message
+        cmp line_count
+        bcc compose_edit_find
+        beq compose_edit_find
+compose_edit_invalid:
+        lda #<editor_edit_error
+        ldy #>editor_edit_error
+        jsr print_string
+        bra compose_next_line
+compose_edit_find:
+        lda #<editor_buffer
+        sta editor_ptr
+        lda #>editor_buffer
+        sta editor_ptr+1
+        lda selected_message
+        dec a
+        sta edit_line_number
+        beq compose_edit_prompt
+compose_edit_offset:
+        clc
+        lda editor_ptr
+        adc #81
+        sta editor_ptr
+        lda editor_ptr+1
+        adc #$00
+        sta editor_ptr+1
+        dec edit_line_number
+        bne compose_edit_offset
+compose_edit_prompt:
+        lda #<editor_retype_prompt
+        ldy #>editor_retype_prompt
+        jsr print_string
+        lda #$50
+        sta input_limit
+        lda #<linebuf
+        ldy #>linebuf
+        jsr read_line
+        ldy #$00
+compose_edit_copy:
+        lda linebuf,y
+        sta (editor_ptr),y
+        beq compose_next_line
+        iny
+        bra compose_edit_copy
+
+compose_done:
+        jsr build_message_body
+        rts
+compose_cancel:
+        stz line_count
+        rts
+
+; Convert fixed 81-byte editor slots to CR/LF-delimited message_buffer.
+build_message_body:
+        lda #<editor_buffer
+        sta editor_read_ptr
+        lda #>editor_buffer
+        sta editor_read_ptr+1
+        lda #<message_buffer
+        sta msgptr
+        lda #>message_buffer
+        sta msgptr+1
+        lda line_count
+        sta editor_remaining
+        beq build_message_body_done
+build_message_body_line:
+        ldy #$00
+build_message_body_copy:
+        lda (editor_read_ptr),y
+        beq build_message_body_eol
         sta (msgptr)
         jsr advance_msgptr
         iny
-        bra compose_copy_line
-compose_line_end:
+        bra build_message_body_copy
+build_message_body_eol:
         lda #$0d
         sta (msgptr)
         jsr advance_msgptr
         lda #$0a
         sta (msgptr)
         jsr advance_msgptr
-        inc line_count
-        lda line_count
-        cmp #$2c          ; original Apollo editor permits 44 lines
-        bcc compose_next_line
-compose_done:
+        clc
+        lda editor_read_ptr
+        adc #81
+        sta editor_read_ptr
+        lda editor_read_ptr+1
+        adc #$00
+        sta editor_read_ptr+1
+        dec editor_remaining
+        bne build_message_body_line
+build_message_body_done:
         lda #$00
         sta (msgptr)
-        rts
-compose_cancel:
-        stz line_count
         rts
 
 advance_msgptr:
@@ -294,6 +469,17 @@ read_wait:
         ldy idx
         sta (ptr),y
         inc idx
+        lda key
+        lda case_mode
+        beq read_case_ready
+        lda key
+        cmp #'a'
+        bcc read_case_ready
+        cmp #'z'+1
+        bcs read_case_ready
+        and #$df
+        sta key
+read_case_ready:
         lda key
         jsr put_char
         lda idx
@@ -1107,6 +1293,30 @@ menu_text:
 subject_prompt:
         .byte $0d,$0a
         .text "sUBJ: "
+        .byte 0
+editor_help:
+        .byte $0d,$0a
+        .text "!L LIST  !E EDIT LINE  !C CONTINUE"
+        .byte $0d,$0a
+        .text "!S SEND  !A ABORT  !U UPPERCASE  !K LOWERCASE"
+        .byte $0d,$0a
+        .byte 0
+editor_list_header:
+        .byte $0d,$0a
+        .text "--- MESSAGE LINES ---"
+        .byte $0d,$0a
+        .byte 0
+editor_edit_prompt:
+        .byte $0d,$0a
+        .text "EDIT LINE NUMBER: "
+        .byte 0
+editor_retype_prompt:
+        .byte $0d,$0a
+        .text "RETYPE LINE: "
+        .byte 0
+editor_edit_error:
+        .text "INVALID LINE NUMBER."
+        .byte $0d,$0a
         .byte 0
 post_prompt:
         .byte $0d,$0a
