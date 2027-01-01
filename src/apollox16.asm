@@ -374,14 +374,9 @@ write_eol:
         jsr READST
         and #$01          ; bit 0 = write timeout
         bne save_write_error
-        ; CMDR-DOS reports some disk errors only on its status channel.
         jsr CLRCHN
         lda #$02
         jsr CLOSE
-        jsr check_dos_status
-        bcc save_status_ok
-        jmp save_dos_failed
-save_status_ok:
         lda #<saved
         ldy #>saved
         jsr print_string
@@ -415,53 +410,6 @@ save_dos_failed:
         lda #<dos_error
         ldy #>dos_error
         jsr print_string
-        rts
-
-; Read the CMDR-DOS status channel after closing a file.
-; A non-zero DOS error code is returned as carry set.
-check_dos_status:
-        lda #$00
-        ldx #$00
-        ldy #$00
-        jsr SETNAM
-        lda #$0f
-        ldx #$08
-        ldy #$0f
-        jsr SETLFS
-        jsr OPEN
-        bcs dos_status_error
-        ldx #$0f
-        jsr CHKIN
-        bcs dos_status_close_error
-        ; CMDR-DOS status arrives as ASCII, e.g. "00, OK,00,00".
-        jsr CHRIN
-        cmp #'0'
-        bne dos_status_bad
-        jsr CHRIN
-        cmp #'0'
-        bne dos_status_bad
-        ; Drain the remaining status text and trailing fields.
-dos_status_drain:
-        jsr CHRIN
-        cmp #$0d
-        bne dos_status_drain
-        jsr CLRCHN
-        lda #$0f
-        jsr CLOSE
-        clc
-        rts
-dos_status_bad:
-        jsr CLRCHN
-        lda #$0f
-        jsr CLOSE
-dos_status_error:
-        sec
-        rts
-dos_status_close_error:
-        jsr CLRCHN
-        lda #$0f
-        jsr CLOSE
-        sec
         rts
 
 banner:
@@ -532,10 +480,6 @@ channel_error:
         .byte 0
 write_error:
         .text "dOS FILE WRITE FAILED."
-        .byte $0d,$0a
-        .byte 0
-dos_error:
-        .text "dOS CLOSE STATUS FAILED."
         .byte $0d,$0a
         .byte 0
 file_read_error:
