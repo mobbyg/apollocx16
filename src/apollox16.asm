@@ -31,6 +31,14 @@ message_number = $09
 handle     = $2100
 linebuf    = $2140
 subjectbuf = $21a0
+stamp_year = $21b0
+stamp_month = $21b1
+stamp_day = $21b2
+stamp_hour = $21b3
+stamp_minute = $21b4
+stamp_second = $21b5
+decimal_value = $21b6
+decimal_tens = $21b7
 
 * = $0801
         .word basic_end
@@ -399,6 +407,110 @@ write_file_crlf_error:
         sec
         rts
 
+; X16 RTC timestamp. clock_get_date_time returns binary fields in r0-r2.
+write_timestamp:
+        jsr $ff50
+        lda $02
+        sta stamp_year
+        lda $03
+        sta stamp_month
+        lda $04
+        sta stamp_day
+        lda $05
+        sta stamp_hour
+        lda $06
+        sta stamp_minute
+        lda $07
+        sta stamp_second
+        lda #<record_date
+        ldy #>record_date
+        jsr write_file_zstring
+        bcs write_timestamp_error
+        lda stamp_year
+        cmp #100
+        bcc write_timestamp_year
+        sec
+        sbc #100
+write_timestamp_year:
+        jsr write_two_digits
+        bcs write_timestamp_error
+        lda #'-'
+        jsr write_file_char
+        bcs write_timestamp_error
+        lda stamp_month
+        jsr write_two_digits
+        bcs write_timestamp_error
+        lda #'-'
+        jsr write_file_char
+        bcs write_timestamp_error
+        lda stamp_day
+        jsr write_two_digits
+        bcs write_timestamp_error
+        lda #<record_time
+        ldy #>record_time
+        jsr write_file_zstring
+        bcs write_timestamp_error
+        lda stamp_hour
+        jsr write_two_digits
+        bcs write_timestamp_error
+        lda #':'
+        jsr write_file_char
+        bcs write_timestamp_error
+        lda stamp_minute
+        jsr write_two_digits
+        bcs write_timestamp_error
+        lda #':'
+        jsr write_file_char
+        bcs write_timestamp_error
+        lda stamp_second
+        jsr write_two_digits
+        bcs write_timestamp_error
+        jsr write_file_crlf
+        rts
+write_timestamp_error:
+        sec
+        rts
+
+; A=0..99; write exactly two decimal digits.
+write_two_digits:
+        sta decimal_value
+        stz decimal_tens
+write_two_digits_loop:
+        lda decimal_value
+        cmp #10
+        bcc write_two_digits_emit
+        sec
+        sbc #10
+        sta decimal_value
+        inc decimal_tens
+        bra write_two_digits_loop
+write_two_digits_emit:
+        lda decimal_tens
+        clc
+        adc #'0'
+        jsr write_file_char
+        bcs write_two_digits_error
+        lda decimal_value
+        clc
+        adc #'0'
+        jsr write_file_char
+        rts
+write_two_digits_error:
+        sec
+        rts
+
+; Write one character in A and return carry on I/O error.
+write_file_char:
+        jsr CHROUT
+        jsr READST
+        and #$01
+        beq write_file_char_ok
+        sec
+        rts
+write_file_char_ok:
+        clc
+        rts
+
 append_message:
         lda #<saving
         ldy #>saving
@@ -458,6 +570,8 @@ save_channel_ok:
         jsr write_file_crlf
         bcs save_write_error
         jsr write_file_crlf
+        bcs save_write_error
+        jsr write_timestamp
         bcs save_write_error
         lda #<message_buffer
         sta msgptr
@@ -564,6 +678,12 @@ record_from:
         .byte 0
 record_separator:
         .text "----------------------------------------"
+        .byte 0
+record_date:
+        .text "dATE: "
+        .byte 0
+record_time:
+        .text "  tIME: "
         .byte 0
 reading:
         .byte $0d,$0a
